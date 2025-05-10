@@ -31,8 +31,12 @@
 *.out
 *.app
 
-# CMD
+# Other artifacts
 *.cmd
+*.symvers
+*.order
+*.mod.c
+*.ko
 
 # Build files
 build/
