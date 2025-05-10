@@ -24,10 +24,12 @@ jobs:
 
       - name: Download and extract kernel headers for ${{ matrix.kernel }}
         run: |
-          wget https://cdn.kernel.org/pub/linux/kernel/v${{ matrix.kernel | split('.')[0] }}.x/linux-${{ matrix.kernel }}.tar.xz
-          tar -xf linux-${{ matrix.kernel }}.tar.xz
-          cd linux-${{ matrix.kernel }}
-          make headers_install INSTALL_HDR_PATH=../linux-headers-${{ matrix.kernel }}
+          KERNEL_VERSION=${{ matrix.kernel }}
+          MAJOR_VERSION=$(echo "$KERNEL_VERSION" | cut -d. -f1)
+          wget https://cdn.kernel.org/pub/linux/kernel/v${MAJOR_VERSION}.x/linux-${KERNEL_VERSION}.tar.xz
+          tar -xf linux-${KERNEL_VERSION}.tar.xz
+          cd linux-${KERNEL_VERSION}
+          make headers_install INSTALL_HDR_PATH=../linux-headers-${KERNEL_VERSION}
 
       - name: Make build.sh executable
         run: chmod +x ./build.sh
