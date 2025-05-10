@@ -13,19 +13,17 @@ jobs:
       matrix:
         ubuntu-version: [16.04, 20.04, 22.04, 24.04]
 
+    container:
+      image: ubuntu:${{ matrix.ubuntu-version }}
+
     steps:
+      - name: Install required tools
+        run: |
+          apt-get update
+          apt-get install -y git curl sudo gcc make build-essential
+
       - name: Checkout code
         uses: actions/checkout@v3
-
-      - name: Set up Ubuntu version
-        run: echo "Using Ubuntu ${{ matrix.ubuntu-version }}"
-        shell: bash
-
-      - name: Install dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y gcc make build-essential linux-headers-$(uname -r)
-        shell: bash
 
       - name: Make build.sh executable
         run: chmod +x ./build.sh
