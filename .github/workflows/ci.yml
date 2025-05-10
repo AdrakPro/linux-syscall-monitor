@@ -11,28 +11,32 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        ubuntu-version: [16.04, 20.04, 22.04, 24.04]
-
-    container:
-      image: ubuntu:${{ matrix.ubuntu-version }}
+        kernel: ["4.4.0-210", "4.15.0-213", "5.4.0-150", "5.15.0-105", "6.8.0-31"]
 
     steps:
-      - name: Install required tools
-        run: |
-          apt-get update
-          apt-get install -y git curl sudo gcc make build-essential
-
       - name: Checkout code
         uses: actions/checkout@v3
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y gcc make build-essential
+
+      - name: Install kernel headers for version ${{ matrix.kernel }}
+        run: |
+          sudo apt install -y linux-headers-${{ matrix.kernel }}
+
+      - name: Set KERNEL_VERSION env
+        run: echo "KERNEL_VERSION=${{ matrix.kernel }}" >> $GITHUB_ENV
 
       - name: Make build.sh executable
         run: chmod +x ./build.sh
 
       - name: Run build script
-        run: ./build.sh
+        run: ./build.sh ${{ env.KERNEL_VERSION }}
 
       - name: Make test.sh executable
         run: chmod +x ./tests/test.sh
 
       - name: Run test script
-        run: ./tests/test.sh
+        run: ./tests/test.sh ${{ env.KERNEL_VERSION }}
