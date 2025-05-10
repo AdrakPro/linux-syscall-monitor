@@ -11,32 +11,32 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        kernel: ["4.4.0-210", "4.15.0-213", "5.4.0-150", "5.15.0-105", "6.8.0-31"]
+        kernel: ["4.4", "4.15", "5.4", "5.15", "6.8"]
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Install dependencies
+      - name: Install build dependencies
         run: |
           sudo apt update
-          sudo apt install -y gcc make build-essential
+          sudo apt install -y gcc make libncurses-dev bison flex libssl-dev libelf-dev
 
-      - name: Install kernel headers for version ${{ matrix.kernel }}
+      - name: Download and extract kernel headers for ${{ matrix.kernel }}
         run: |
-          sudo apt install -y linux-headers-${{ matrix.kernel }}-generic
-
-      - name: Set KERNEL_VERSION env
-        run: echo "KERNEL_VERSION=${{ matrix.kernel }}" >> $GITHUB_ENV
+          wget https://cdn.kernel.org/pub/linux/kernel/v${{ matrix.kernel | split('.')[0] }}.x/linux-${{ matrix.kernel }}.tar.xz
+          tar -xf linux-${{ matrix.kernel }}.tar.xz
+          cd linux-${{ matrix.kernel }}
+          make headers_install INSTALL_HDR_PATH=../linux-headers-${{ matrix.kernel }}
 
       - name: Make build.sh executable
         run: chmod +x ./build.sh
 
       - name: Run build script
-        run: ./build.sh ${{ env.KERNEL_VERSION }}
+        run: ./build.sh linux-headers-${{ matrix.kernel }}
 
       - name: Make test.sh executable
         run: chmod +x ./tests/test.sh
 
       - name: Run test script
-        run: ./tests/test.sh ${{ env.KERNEL_VERSION }}
+        run: ./tests/test.sh linux-headers-${{ matrix.kernel }}
