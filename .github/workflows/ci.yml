@@ -24,7 +24,7 @@ jobs:
 
       - name: Install kernel headers for version ${{ matrix.kernel }}
         run: |
-          sudo apt install -y linux-headers-${{ matrix.kernel }}
+          sudo apt install -y linux-headers-${{ matrix.kernel }}-generic
 
       - name: Set KERNEL_VERSION env
         run: echo "KERNEL_VERSION=${{ matrix.kernel }}" >> $GITHUB_ENV
