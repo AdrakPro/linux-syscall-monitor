@@ -8,23 +8,33 @@ on:
 
 jobs:
   build-and-test:
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         ubuntu-version: [16.04, 20.04, 22.04, 24.04]
-
-    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Run in Ubuntu ${{ matrix.ubuntu-version }}
+      - name: Set up Ubuntu version
+        run: echo "Using Ubuntu ${{ matrix.ubuntu-version }}"
+        shell: bash
+
+      - name: Install dependencies
         run: |
-          docker run --rm -v ${{ github.workspace }}:/workspace -w /workspace ubuntu:${{ matrix.ubuntu-version }} /bin/bash -c "
-            apt update &&
-            apt install -y gcc make build-essential linux-headers-generic &&
-            chmod +x ./build.sh &&
-            ./build.sh &&
-            chmod +x ./tests/test.sh &&
-            ./tests/test.sh
-          "
+          sudo apt update
+          sudo apt install -y gcc make build-essential linux-headers-$(uname -r)
+        shell: bash
+
+      - name: Make build.sh executable
+        run: chmod +x ./build.sh
+
+      - name: Run build script
+        run: ./build.sh
+
+      - name: Make test.sh executable
+        run: chmod +x ./tests/test.sh
+
+      - name: Run test script
+        run: ./tests/test.sh
