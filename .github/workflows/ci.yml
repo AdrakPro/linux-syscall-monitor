@@ -22,9 +22,9 @@ jobs:
         run: |
           docker run --rm -v ${{ github.workspace }}:/workspace -w /workspace ubuntu:${{ matrix.ubuntu-version }} /bin/bash -c "
             apt update &&
-            apt install -y gcc make build-essential linux-headers-generic &&
+            apt install -y gcc make build-essential linux-headers-\$(uname -r) &&
             chmod +x ./build.sh &&
             ./build.sh &&
             chmod +x ./tests/test.sh &&
             ./tests/test.sh
-          "
+          " || exit 1
