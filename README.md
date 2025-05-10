@@ -1,5 +1,7 @@
 # Linux Syscall Monitor
 
+[![Build and Test](https://github.com/apriorit/linux-syscall-monitor-spring-2025/actions/workflows/ci.yml/badge.svg)](https://github.com/apriorit/linux-syscall-monitor-spring-2025/actions/workflows/ci.yml)
+
 A Linux kernel module that monitors selected system calls and can block specific processes from being executed.
 
 ## Table of Contents
@@ -44,7 +46,7 @@ To provide a monitoring and control mechanism over selected Linux system calls (
 |-------------------------------|------------------------------------------|
 | `startlogging`                | Enables syscall logging                  |
 | `stoplogging`                 | Disables syscall logging                 |
-| `setsyscalllevel <1|2|3>`     | Adjusts monitored syscall level          |
+| `setsyscalllevel <1/2/3>`     | Adjusts monitored syscall level          |
 | `block <path>`                | Blocks execution of binary at path (stub)|
 | `unblock <path>`              | Unblocks execution at path (stub)        |
 
