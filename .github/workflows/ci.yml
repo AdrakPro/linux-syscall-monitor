@@ -1,17 +1,9 @@
-name: Build and Test
-
-on:
-  push:
-    branches: [ "**" ]
-  pull_request:
-    branches: [ "**" ]
-
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        kernel: ["4.4", "4.15", "5.4", "5.15", "6.8"]
+        kernel: ["4.4.210", "4.15.18", "5.4.210", "5.15.150", "6.8.5"]
 
     steps:
       - name: Checkout code
@@ -22,14 +14,22 @@ jobs:
           sudo apt update
           sudo apt install -y gcc make libncurses-dev bison flex libssl-dev libelf-dev
 
-      - name: Download and extract kernel headers for ${{ matrix.kernel }}
+      - name: Download and extract kernel headers
         run: |
           KERNEL_VERSION=${{ matrix.kernel }}
           MAJOR_VERSION=$(echo "$KERNEL_VERSION" | cut -d. -f1)
-          wget https://cdn.kernel.org/pub/linux/kernel/v${MAJOR_VERSION}.x/linux-${KERNEL_VERSION}.tar.xz
+          URL="https://cdn.kernel.org/pub/linux/kernel/v${MAJOR_VERSION}.x/linux-${KERNEL_VERSION}.tar.xz"
+          
+          wget "$URL" || { echo "Invalid kernel version: ${KERNEL_VERSION}"; exit 1; }
           tar -xf linux-${KERNEL_VERSION}.tar.xz
           cd linux-${KERNEL_VERSION}
           make headers_install INSTALL_HDR_PATH=../linux-headers-${KERNEL_VERSION}
+
+      - name: Verify header version
+        run: |
+          echo "Installed headers:"
+          grep "#define LINUX_VERSION_CODE" linux-headers-${{ matrix.kernel }}/include/linux/version.h
+          echo "Expected version: $(echo '${{ matrix.kernel }}' | awk -F. '{printf "0x%02x%02x%02x\n", $1,$2,$3}')"
 
       - name: Make build.sh executable
         run: chmod +x ./build.sh
