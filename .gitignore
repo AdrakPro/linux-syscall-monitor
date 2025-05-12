@@ -1,0 +1,71 @@
+# Prerequisites
+*.d
+
+# Compiled Object files
+*.slo
+*.lo
+*.o
+*.obj
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Compiled Dynamic libraries
+*.so
+*.dylib
+*.dll
+
+# Fortran module files
+*.mod
+*.smod
+
+# Compiled Static libraries
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables
+*.exe
+*.out
+*.app
+
+# Other artifacts
+*.cmd
+*.symvers
+*.order
+*.mod.c
+*.ko
+
+# Build files
+build/
+bin/
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+
+# Backup
+*.bak
+
+# Other
+.notes
+
+# Logs
+*.log
+logs
+history
+
+# VSCode
+*.vc.*
+.vscode
+
+# Visual Studio
+.vs
+
+# Jetbrains
+.idea/
+
+# Documentation output
+docs
