@@ -11,103 +11,140 @@ static bool logging_enabled = false;
 static int syscall_level = 1;
 
 /**
- * Handles writing commands to the `/proc/syscallmon` procfs entry.
+ * control_read - Outputs current logging status and syscall level.
+ * @file: Pointer to the file structure.
+ * @buf: User-space buffer to copy the data to.
+ * @count: Number of bytes requested by user.
+ * @ppos: Pointer to file offset; used to ensure read-once semantics.
  *
- * This function processes commands written to the procfs node, such as:
- * - `startlogging`: Enables syscall logging.
- * - `stoplogging`: Disables syscall logging.
- * - `setsyscalllevel <level>`: Sets the syscall logging level (1-3).
- * - `block <path>`: Adds a path to the blocklist.
- * - `unblock <path>`: Removes a path from the blocklist.
+ * Formats and returns a string like "logging=1 level=2\n".
+ * Only allows a single read per open by checking *ppos.
  *
- * @param file Pointer to the file structure.
- * @param buffer User-space buffer containing the command.
- * @param count Number of bytes in the buffer.
- * @param ppos Pointer to the file position (unused).
- * @return Number of bytes written on success, or a negative error code on failure.
+ * Return: Number of bytes read, 0 if already read, or -EFAULT on error.
  */
-ssize_t syscallmon_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos);
+ssize_t control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos);
 
 /**
- * Handles reading syscall records from the `/proc/syscallmon` procfs entry.
+ * control_write - Parses and executes control commands.
+ * @file: Pointer to the file structure.
+ * @buffer: User-space string containing the command.
+ * @count: Number of bytes in the input.
+ * @ppos: Pointer to file offset (unused).
  *
- * This function retrieves syscall records from the buffer and copies them to
- * the user-space buffer provided. It blocks if no new data is available.
+ * Handles commands:
+ *   - "startlogging" / "stoplogging"
+ *   - "setsyscalllevel <1–3>"
+ *   - "block <path>" / "unblock <path>"
  *
- * @param file Pointer to the file structure.
- * @param buffer User-space buffer where the syscall record will be copied.
- * @param count Maximum number of bytes to copy to the buffer.
- * @param ppos Pointer to the file position (used to track read progress).
- * @return Number of bytes read on success, or a negative error code on failure.
+ * Commands exceeding MAX_CMD_LEN are rejected. Trailing newlines are stripped.
+ * Errors and unknown commands are logged with pr_warn.
+ *
+ * Return: Number of bytes written, -EINVAL for overly long input,
+ * or -EFAULT if copying from user-space fails.
  */
-ssize_t syscallmon_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos);
+ssize_t control_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos);
 
-ssize_t syscallmon_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos) {
+/**
+ * monitor_read - Reads a single syscall record from the ring buffer.
+ * @file: Pointer to the file structure.
+ * @buffer: User-space buffer to copy the record to.
+ * @count: Maximum number of bytes to copy.
+ * @ppos: Pointer to file offset; prevents repeated reads.
+ *
+ * Reads one syscall_record (if available) and copies its string
+ * to user space. Each read call retrieves one entry. If *ppos > 0,
+ * or no data is available, returns 0.
+ *
+ * Return: Number of bytes copied, 0 if no data or already read,
+ * or -EFAULT on user-space copy failure.
+ */
+ssize_t monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos);
+
+ssize_t control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos) {
+    char msg[64];
+    int len;
+    
+    if (*ppos > 0)
+    return 0;
+    
+    len = snprintf(msg, sizeof(msg), "logging=%d level=%d\n", logging_enabled, syscall_level);
+    if (copy_to_user(buf, msg, len))
+    return -EFAULT;
+    
+    *ppos += len;
+    return len;
+}
+
+ssize_t control_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos) {
     char command_buffer[MAX_CMD_LEN];
-
+    
     if (count >= sizeof(command_buffer))
-        return -EINVAL;
-
+    return -EINVAL;
+    
     if (copy_from_user(command_buffer, buffer, count))
-        return -EFAULT;
-
+    return -EFAULT;
+    
     command_buffer[count] = '\0';
     if (count > 0 && command_buffer[count - 1] == '\n')
-        command_buffer[count - 1] = '\0';
-
-    pr_info("syscallmon: received command: %s\n", command_buffer);
-
+    command_buffer[count - 1] = '\0';
+    
+    pr_info("syscall_monitor: received command: %s\n", command_buffer);
+    
     if (strcmp(command_buffer, "startlogging") == 0) {
         logging_enabled = true;
-        pr_info("syscallmon: logging enabled\n");
+        pr_info("syscall_monitor: logging enabled\n");
     }
     else if (strcmp(command_buffer, "stoplogging") == 0) {
         logging_enabled = false;
-        pr_info("syscallmon: logging disabled\n");
+        pr_info("syscall_monitor: logging disabled\n");
     }
     else {
         int level;
         if (sscanf(command_buffer, "setsyscalllevel %d", &level) == 1) {
             if (level >= 1 && level <= 3) {
                 syscall_level = level;
-                pr_info("syscallmon: syscall level set to %d\n", level);
-            }
-            else {
-                pr_warn("syscallmon: invalid syscall level: %d\n", level);
+                pr_info("syscall_monitor: syscall level set to %d\n", level);
+            } else {
+                pr_warn("syscall_monitor: invalid syscall level: %d\n", level);
             }
         }
         else {
             char cmd[16];
             char path[256];
-
+            
             if (sscanf(command_buffer, "%15s %255s", cmd, path) == 2) {
                 if (strcmp(cmd, "block") == 0) {
                     int ret = blocklist_add(path);
                     if (ret == 0)
-                        pr_info("syscallmon: blocked %s\n", path);
+                    pr_info("syscall_monitor: blocked %s\n", path);
                     else
-                        pr_warn("syscallmon: failed to block %s (err=%d)\n", path, ret);
+                    pr_warn("syscall_monitor: failed to block %s (err=%d)\n", path, ret);
                 }
                 else if (strcmp(cmd, "unblock") == 0) {
                     int ret = blocklist_remove(path);
                     if (ret == 0)
-                        pr_info("syscallmon: unblocked %s\n", path);
+                    pr_info("syscall_monitor: unblocked %s\n", path);
                     else
-                        pr_warn("syscallmon: failed to unblock %s (err=%d)\n", path, ret);
+                    pr_warn("syscall_monitor: failed to unblock %s (err=%d)\n", path, ret);
                 }
                 else {
-                    pr_warn("syscallmon: unknown command: %s\n", cmd);
+                    pr_warn("syscall_monitor: unknown command: %s\n", cmd);
                 }
             }
             else {
-                pr_warn("syscallmon: unknown command\n");
+                pr_warn("syscall_monitor: unknown command\n");
             }
         }
     }
     return count;
 }
 
-ssize_t syscallmon_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos)
+struct proc_ops syscall_monitor_control_ops = {
+    .proc_read = control_read,
+    .proc_write = control_write,
+};
+
+ssize_t monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos)
 {
     struct syscall_record rec;
     int ret;
@@ -131,7 +168,6 @@ ssize_t syscallmon_read(struct file* file, char __user* buffer, size_t count, lo
     return len;
 }
 
-struct proc_ops syscallmon_proc_ops = {
-    .proc_read = syscallmon_read,
-    .proc_write = syscallmon_write,
+struct proc_ops syscall_monitor_monitor_ops = {
+    .proc_read = monitor_read,
 };
