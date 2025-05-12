@@ -2,7 +2,9 @@
 
 MODULE_NAME="syscall_monitor"
 KO_PATH="${MODULE_NAME}.ko"
-PROC_FILE="/proc/syscallmon"
+PROC_DIR="/proc/${MODULE_NAME}"
+CONTROL_FILE="${PROC_DIR}/control"
+MONITOR_FILE="${PROC_DIR}/monitor"
 
 echo "== Syscall Monitor Full Test =="
 
@@ -27,58 +29,62 @@ if ! sudo insmod "$KO_PATH"; then
 fi
 sleep 1
 
-if [ ! -e "$PROC_FILE" ]; then
-    echo "[!] $PROC_FILE not found. Module may not have loaded."
+# 4. check procfs layout
+if [ ! -e "$CONTROL_FILE" ] || [ ! -e "$MONITOR_FILE" ]; then
+    echo "[!] Required proc entries not found under $PROC_DIR."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
 
-# 4. tests
-
-echo "[*] Reading initial message:"
-if ! cat "$PROC_FILE"; then
-    echo "[!] Failed to read initial message from $PROC_FILE."
+# 5. control file tests
+echo "[*] Reading control state:"
+if ! cat "$CONTROL_FILE"; then
+    echo "[!] Failed to read from $CONTROL_FILE."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
 echo
 
 echo "[*] startlogging"
-if ! echo "startlogging" | sudo tee "$PROC_FILE" > /dev/null; then
+if ! echo "startlogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to start logging."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
 
 echo "[*] setsyscalllevel 2"
-if ! echo "setsyscalllevel 2" | sudo tee "$PROC_FILE" > /dev/null; then
+if ! echo "setsyscalllevel 2" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to set syscall level."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
 
 echo "[*] block /usr/bin/nano"
-if ! echo "block /usr/bin/nano" | sudo tee "$PROC_FILE" > /dev/null; then
+if ! echo "block /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to block /usr/bin/nano."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
 
 echo "[*] unblock /usr/bin/nano"
-if ! echo "unblock /usr/bin/nano" | sudo tee "$PROC_FILE" > /dev/null; then
+if ! echo "unblock /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to unblock /usr/bin/nano."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
 
 echo "[*] stoplogging"
-if ! echo "stoplogging" | sudo tee "$PROC_FILE" > /dev/null; then
+if ! echo "stoplogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to stop logging."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
 
-# 5. cleanup
+# 6. optional: read from monitor file (would block if no logs)
+echo "[*] Attempting to read from monitor:"
+timeout 2 cat "$MONITOR_FILE" || echo "(no logs yet)"
+
+# 7. cleanup
 echo "[*] Removing module..."
 if ! sudo rmmod "$MODULE_NAME"; then
     echo "[!] Failed to remove module."
