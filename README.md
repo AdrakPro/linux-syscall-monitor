@@ -29,18 +29,20 @@ To provide a monitoring and control mechanism over selected Linux system calls (
 ### Components
 
 - `main.c`  
-  Initializes and registers `/proc/syscallmon`.
+  Initializes the `/proc/syscall_monitor` directory with `control` and `monitor` entries.
 
 - `command_handler.c`  
-  Implements command handling and read/write operations for the procfs node.
+  Implements the read/write handlers for `/proc/syscall_monitor/control` to manage logging, syscall level, and path-based blocking.
 
 - `blocklist_stub.c`  
   Placeholder implementation for managing a list of blocked executable paths (to be replaced by actual blocking logic from Member 3).
 
 - `syscall_buffer_stub.c`  
-  Placeholder implementation for buffering syscall log events (to be replaced by actual circular buffer logic from Member 1).
+  Placeholder implementation for buffering syscall log events, used by the `/proc/syscall_monitor/monitor` read handler (to be replaced by actual circular buffer logic from Member 1).
 
 ### Procfs Commands
+
+_Write the following commands to `/proc/syscall_monitor/control`:_
 
 | Command                       | Effect                                   |
 |-------------------------------|------------------------------------------|
@@ -49,6 +51,12 @@ To provide a monitoring and control mechanism over selected Linux system calls (
 | `setsyscalllevel <1/2/3>`     | Adjusts monitored syscall level          |
 | `block <path>`                | Blocks execution of binary at path (stub)|
 | `unblock <path>`              | Unblocks execution at path (stub)        |
+
+To read syscall log output, use:
+
+```bash
+cat /proc/syscall_monitor/monitor
+```
 
 ## Build & Run
 
@@ -78,7 +86,7 @@ Run following commands to perform tests. It automatically removes previous drive
 ```bash
 chmod +x tests/test.sh
 ./tests/test.sh
-cat /proc/syscallmon
+cat /proc/syscall_monitor
 ```
 
 ### Debugging
