@@ -80,7 +80,7 @@ if ! echo "stoplogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
-# 6. optional: read from monitor file (would block if no logs)
+# 6. read from monitor file
 echo "[*] Attempting to read from monitor:"
 timeout 2 cat "$MONITOR_FILE" || echo "(no logs yet)"
 
