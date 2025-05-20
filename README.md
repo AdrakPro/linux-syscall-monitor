@@ -86,7 +86,7 @@ Run following commands to perform tests. It automatically removes previous drive
 ```bash
 chmod +x tests/test.sh
 ./tests/test.sh
-cat /proc/syscall_monitor
+ls /proc/syscall_monitor
 ```
 
 ### Debugging
