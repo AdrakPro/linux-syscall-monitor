@@ -4,25 +4,18 @@
 #include <linux/types.h>
 
 #define MAX_SYSCALL_RECORD_LEN 512
+#define SYSCALL_BUFFER_SIZE 1024
 
-/**
- * Represents a syscall record.
- *
- * This structure is used to store information about a single system call event.
- * The `data` field contains the serialized details of the syscall, with a maximum
- * length defined by `MAX_SYSCALL_RECORD_LEN`.
- */
 struct syscall_record {
-    char data[MAX_SYSCALL_RECORD_LEN];
+	char data[MAX_SYSCALL_RECORD_LEN];
 };
 
-/**
- * Reads a syscall record from the buffer.
- *
- * @param rec Pointer to a `struct syscall_record` where the data will be written.
- * @return Number of records written (0 if none available), or a negative value on error.
- *         The function blocks if no new data is available.
- */
-int syscall_buffer_read(struct syscall_record* rec);
+int syscall_buffer_init(void);
 
-#endif
+void syscall_buffer_cleanup(void);
+
+int syscall_buffer_read(struct syscall_record* record);
+
+int syscall_buffer_write(const struct syscall_record* record);
+
+#endif /* _SYSCALL_BUFFER_H_ */

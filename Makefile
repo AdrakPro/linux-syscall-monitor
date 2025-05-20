@@ -4,7 +4,7 @@ syscall_monitor-objs := \
 	src/main.o \
 	src/command_handler.o \
 	src/blocklist_stub.o \
-	src/syscall_buffer_stub.o
+	src/syscall_buffer.o
 
 KDIR := /lib/modules/$(shell uname -r)/build
 PWD := $(shell pwd)
