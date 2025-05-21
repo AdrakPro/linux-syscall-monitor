@@ -34,23 +34,23 @@ To provide a monitoring and control mechanism over selected Linux system calls (
 - `command_handler.c`  
   Implements the read/write handlers for `/proc/syscall_monitor/control` to manage logging, syscall level, and path-based blocking.
 
-- `blocklist_stub.c`  
-  Placeholder implementation for managing a list of blocked executable paths (to be replaced by actual blocking logic from Member 3).
+- `blocklist.c`  
+  Placeholder implementation for managing a list of blocked executable paths.
 
-- `syscall_buffer_stub.c`  
-  Placeholder implementation for buffering syscall log events, used by the `/proc/syscall_monitor/monitor` read handler (to be replaced by actual circular buffer logic from Member 1).
+- `syscall_buffer.c`  
+  Placeholder implementation for buffering syscall log events, used by the `/proc/syscall_monitor/monitor` read handler.
 
 ### Procfs Commands
 
-_Write the following commands to `/proc/syscall_monitor/control`:_
+Write the following commands to `/proc/syscall_monitor/control`:
 
-| Command                       | Effect                                   |
-|-------------------------------|------------------------------------------|
-| `startlogging`                | Enables syscall logging                  |
-| `stoplogging`                 | Disables syscall logging                 |
-| `setsyscalllevel <1/2/3>`     | Adjusts monitored syscall level          |
-| `block <path>`                | Blocks execution of binary at path (stub)|
-| `unblock <path>`              | Unblocks execution at path (stub)        |
+| Command                       | Effect                             |
+|-------------------------------|------------------------------------|
+| `startlogging`                | Enables syscall logging            |
+| `stoplogging`                 | Disables syscall logging           |
+| `setsyscalllevel <1/2/3>`     | Adjusts monitored syscall level    |
+| `block <path>`                | Blocks execution of binary at path |
+| `unblock <path>`              | Unblocks execution at path         |
 
 To read syscall log output, use:
 
@@ -66,8 +66,10 @@ On Debian-based systems run:
 
 ```bash
 sudo apt update
-sudo apt install gcc make build-essential linux-headers-$(uname -r) -y
+sudo apt install gcc make ccache build-essential linux-headers-$(uname -r) -y
 ```
+
+Note that you need to take additional steps to run this program in WSL2 environment. [See this post reference](https://stackoverflow.com/questions/79295182/how-to-get-wsl2-kernel-headers).
 
 ### Building
 
@@ -86,7 +88,9 @@ Run following commands to perform tests. It automatically removes previous drive
 ```bash
 chmod +x tests/test.sh
 ./tests/test.sh
+# note that final project version won't fail below as the module won't be unloaded after testing
 ls /proc/syscall_monitor
+cat /proc/syscall_monitor/monitor
 ```
 
 ### Debugging
