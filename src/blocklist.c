@@ -1,9 +1,10 @@
+#include "blocklist.h"
+
 #include <linux/kernel.h>
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/spinlock.h>
 #include <linux/types.h>
-#include "blocklist.h"
 
 #define MAX_BLOCKLIST_ENTRIES 128
 #define MAX_PATH_LEN 256
@@ -68,6 +69,7 @@ int blocklist_remove(const char* path) {
     spin_unlock(&blocklist_lock);
     return 0;
 }
+
 void blocklist_init(void) {
     spin_lock_init(&blocklist_lock);
     memset(entries, 0, sizeof(entries));
