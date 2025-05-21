@@ -3,7 +3,7 @@ obj-m += syscall_monitor.o
 syscall_monitor-objs := \
 	src/main.o \
 	src/command_handler.o \
-	src/blocklist_stub.o \
+	src/blocklist.o \
 	src/syscall_buffer.o
 
 KDIR := /lib/modules/$(shell uname -r)/build
