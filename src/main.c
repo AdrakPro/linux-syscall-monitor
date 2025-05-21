@@ -26,7 +26,6 @@ static struct proc_dir_entry* monitor_entry;
  */
 static int __init syscall_monitor_init(void)
 {
-    blocklist_init();
     proc_dir = proc_mkdir(PROC_DIRNAME, NULL);
     if (!proc_dir) {
         pr_err("syscall_monitor: failed to create /proc/%s\n", PROC_DIRNAME);
