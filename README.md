@@ -10,6 +10,7 @@ A Linux kernel module that monitors selected system calls and can block specific
 - [Architecture](#architecture)
    - [Components](#components)
    - [Procfs Commands](#procfs-commands)
+- [Documentation](#documentation)
 - [Build & Run](#build--run)
    - [Prerequisites](#prerequisites)
    - [Building](#building)
@@ -56,6 +57,16 @@ To read syscall log output, use:
 
 ```bash
 cat /proc/syscall_monitor/monitor
+```
+
+## Documentation
+
+To create docs locally, install Doxygen manually and run:
+
+```bash
+doxygen -u && doxygen
+cd docs/
+python3 -m http.server 8000 # requires python to run
 ```
 
 ## Build & Run
