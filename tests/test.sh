@@ -1,5 +1,3 @@
-#!/bin/bash
-
 MODULE_NAME="syscall_monitor"
 KO_PATH="${MODULE_NAME}.ko"
 PROC_DIR="/proc/${MODULE_NAME}"
@@ -52,12 +50,15 @@ if ! echo "startlogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
-echo "[*] setsyscalllevel 2"
-if ! echo "setsyscalllevel 2" | sudo tee "$CONTROL_FILE" > /dev/null; then
+echo "[*] setsyscalllevel 1"
+if ! echo "setsyscalllevel 1" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to set syscall level."
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
+
+gcc "tests/test.c" -o "test" || exit 1
+./"test"
 
 echo "[*] block /usr/bin/nano"
 if ! echo "block /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
@@ -73,6 +74,9 @@ if ! echo "unblock /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
+# Wait for user input before continuing
+read -p "[*] Press Enter to continue and stop logging..."
+
 echo "[*] stoplogging"
 if ! echo "stoplogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to stop logging."
@@ -80,6 +84,7 @@ if ! echo "stoplogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
+read -p "[*] Press Enter to continue..."
 # 6. read from monitor file
 echo "[*] Attempting to read from monitor:"
 timeout 2 cat "$MONITOR_FILE" || echo "(no logs yet)"

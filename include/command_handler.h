@@ -3,6 +3,9 @@
 
 #include <linux/proc_fs.h>
 
+extern bool logging_enabled;
+extern int syscall_level;
+
 /**
  * proc_ops structure for `/proc/syscall_monitor/control`.
  *
@@ -19,5 +22,9 @@ extern struct proc_ops syscall_monitor_control_ops;
  * - `proc_write`: Not implemented.
  */
 extern struct proc_ops syscall_monitor_monitor_ops;
+
+ssize_t monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos);
+ssize_t control_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos);
+ssize_t control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos);
 
 #endif

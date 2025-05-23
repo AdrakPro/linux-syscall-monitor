@@ -1,76 +1,59 @@
+#include <linux/kernel.h>
+#include <linux/string.h>
+#include <linux/slab.h>
 #include "blocklist.h"
 
-#include <linux/kernel.h>
-#include <linux/slab.h>
-#include <linux/string.h>
-#include <linux/spinlock.h>
-#include <linux/types.h>
+#define MAX_BLOCKLIST_SIZE 32
 
-#define MAX_BLOCKLIST_ENTRIES 128
-#define MAX_PATH_LEN 256
-struct blocklist_entry {
-    char path[MAX_PATH_LEN];
-};
+static char *blocklist[MAX_BLOCKLIST_SIZE];
+static int blocklist_count = 0;
 
-static struct blocklist_entry* entries[MAX_BLOCKLIST_ENTRIES];
-static spinlock_t blocklist_lock;
-static int find_index(const char* path) {
-    int i;
-    for (i = 0; i < MAX_BLOCKLIST_ENTRIES; ++i) {
-        if (entries[i] && strcmp(entries[i]->path, path) == 0)
-            return i;
-    }
-    return -1;
+int blocklist_add(const char *path)
+{
+	if (blocklist_count >= MAX_BLOCKLIST_SIZE) {
+		pr_warn("blocklist_add: blocklist is full, cannot add %s\n", path);
+		return -1;
+	}
+	for (int i = 0; i < blocklist_count; i++) {
+		if (strcmp(blocklist[i], path) == 0) {
+			pr_info("blocklist_add: path already in blocklist: %s\n", path);
+			return 0;
+		}
+	}
+	blocklist[blocklist_count] = kstrdup(path, GFP_KERNEL);
+	if (!blocklist[blocklist_count]) {
+		pr_err("blocklist_add: failed to allocate memory for %s\n", path);
+		return -ENOMEM;
+	}
+
+	blocklist_count++;
+	pr_info("blocklist_add: added %s\n", path);
+	return 0;
 }
 
-int blocklist_add(const char* path) {
-    int i;
-    struct blocklist_entry* new_entry;
-    if (!path)
-        return -EINVAL;
-    // Allocate outside lock to avoid long lock time
-    new_entry = kmalloc(sizeof(*new_entry), GFP_KERNEL);
-    if (!new_entry)
-        return -ENOMEM;
-    strncpy(new_entry->path, path, MAX_PATH_LEN - 1);
-    new_entry->path[MAX_PATH_LEN - 1] = '\0';
-    spin_lock(&blocklist_lock);
-    // Check for duplicates
-    if (find_index(path) >= 0) {
-        spin_unlock(&blocklist_lock);
-        kfree(new_entry);
-        return -EEXIST;
-    }
-
-    for (i = 0; i < MAX_BLOCKLIST_ENTRIES; ++i) {
-        if (!entries[i]) {
-            entries[i] = new_entry;
-            spin_unlock(&blocklist_lock);
-            return 0;
-        }
-    }
-    spin_unlock(&blocklist_lock);
-    kfree(new_entry);
-    return -ENOSPC;
+int blocklist_remove(const char *path)
+{
+	for (int i = 0; i < blocklist_count; i++) {
+		if (strcmp(blocklist[i], path) == 0) {
+			kfree(blocklist[i]);
+			for (int j = i; j < blocklist_count - 1; j++) {
+				blocklist[j] = blocklist[j + 1];
+			}
+			blocklist[blocklist_count - 1] = NULL;
+			blocklist_count--;
+			pr_info("blocklist_remove: removed %s\n", path);
+			return 0;
+		}
+	}
+	pr_info("blocklist_remove: path not found: %s\n", path);
+	return -ENOENT;
 }
 
-int blocklist_remove(const char* path) {
-    int index;
-    if (!path)
-        return -EINVAL;
-    spin_lock(&blocklist_lock);
-    index = find_index(path);
-    if (index < 0) {
-        spin_unlock(&blocklist_lock);
-        return -ENOENT;
-    }
-    kfree(entries[index]);
-    entries[index] = NULL;
-    spin_unlock(&blocklist_lock);
-    return 0;
-}
-
-void blocklist_init(void) {
-    spin_lock_init(&blocklist_lock);
-    memset(entries, 0, sizeof(entries));
+bool is_path_blocked(const char *path)
+{
+	for (int i = 0; i < blocklist_count; i++) {
+		if (strcmp(blocklist[i], path) == 0)
+			return true;
+	}
+	return false;
 }
