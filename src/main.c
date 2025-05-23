@@ -1,16 +1,16 @@
 #include <linux/module.h>
 #include <linux/proc_fs.h>
-
 #include "command_handler.h"
+#include "syscall_hooks.h"
 
 #define PROC_DIRNAME "syscall_monitor"
 #define CONTROL_FILENAME "control"
 #define MONITOR_FILENAME "monitor"
 
 MODULE_LICENSE("GPL");
-MODULE_AUTHOR("Syscall Monitor Team");
+MODULE_AUTHOR("Apriorit linux syscall monitoring");
 MODULE_DESCRIPTION("Kernel module to monitor and control syscall access");
-MODULE_VERSION("0.2");
+MODULE_VERSION("0.3");
 
 static struct proc_dir_entry* proc_dir;
 static struct proc_dir_entry* control_entry;
@@ -26,6 +26,7 @@ static struct proc_dir_entry* monitor_entry;
  */
 static int __init syscall_monitor_init(void)
 {
+    int err;
     proc_dir = proc_mkdir(PROC_DIRNAME, NULL);
     if (!proc_dir) {
         pr_err("syscall_monitor: failed to create /proc/%s\n", PROC_DIRNAME);
@@ -37,7 +38,24 @@ static int __init syscall_monitor_init(void)
 
     if (!control_entry || !monitor_entry) {
         pr_err("syscall_monitor: failed to create proc entries\n");
+        if (control_entry)
+            proc_remove(control_entry);
+        if (proc_dir)
+            proc_remove(proc_dir);
         return -ENOMEM;
+    }
+
+    err = syscall_hooks_init();
+
+    if (err) {
+        pr_err("syscall_monitor: failed to initialize syscall hooks\n");
+        if (monitor_entry)
+            proc_remove(monitor_entry);
+        if (control_entry)
+            proc_remove(control_entry);
+        if (proc_dir)
+            proc_remove(proc_dir);
+        return err;
     }
 
     pr_info("syscall_monitor: module loaded, /proc/%s/{%s,%s} created\n",
@@ -50,14 +68,18 @@ static int __init syscall_monitor_init(void)
  * Cleans up the syscall monitor module.
  *
  * Removes `/proc/syscall_monitor` and its `control` and `monitor` entries.
- * Intended for development and testing only — this function should be disabled
- * in the final version to prevent module unloading.
+ * Cleans up syscall hooks before removing procfs entries.
  */
 static void __exit syscall_monitor_exit(void)
 {
-    if (monitor_entry) proc_remove(monitor_entry);
-    if (control_entry) proc_remove(control_entry);
-    if (proc_dir) proc_remove(proc_dir);
+    syscall_hooks_cleanup();
+
+    if (monitor_entry)
+        proc_remove(monitor_entry);
+    if (control_entry)
+        proc_remove(control_entry);
+    if (proc_dir)
+        proc_remove(proc_dir);
 
     pr_info("syscall_monitor: module unloaded\n");
 }
