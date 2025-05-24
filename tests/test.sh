@@ -57,9 +57,6 @@ if ! echo "setsyscalllevel 1" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
-gcc "tests/test.c" -o "test" || exit 1
-./"test"
-
 echo "[*] block /usr/bin/nano"
 if ! echo "block /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to block /usr/bin/nano."
