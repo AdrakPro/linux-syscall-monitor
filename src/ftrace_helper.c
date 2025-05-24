@@ -12,13 +12,13 @@ static struct kprobe kp = {
 };
 #endif
 
-static int fh_resolve_hook_address(struct ftrace_hook *hook)
+static int fh_resolve_hook_address(struct ftrace_hook* hook)
 {
 #ifdef KPROBE_LOOKUP
-    typedef unsigned long (*kallsyms_lookup_name_t)(const char *name);
+    typedef unsigned long (*kallsyms_lookup_name_t)(const char* name);
     kallsyms_lookup_name_t kallsyms_lookup_name;
     register_kprobe(&kp);
-    kallsyms_lookup_name = (kallsyms_lookup_name_t) kp.addr;
+    kallsyms_lookup_name = (kallsyms_lookup_name_t)kp.addr;
     unregister_kprobe(&kp);
 #endif
 
@@ -30,27 +30,27 @@ static int fh_resolve_hook_address(struct ftrace_hook *hook)
     }
 
 #if USE_FENTRY_OFFSET
-    *((unsigned long*)hook->original) = hook->address + MCOUNT_INSN_SIZE;
+    * ((unsigned long*)hook->original) = hook->address + MCOUNT_INSN_SIZE;
 #else
-    *((unsigned long*)hook->original) = hook->address;
+    * ((unsigned long*)hook->original) = hook->address;
 #endif
 
     return 0;
 }
 // 6.7+ ftrace_func_t signature changed pt_regs->ftrace_regs
 static void notrace fh_ftrace_thunk(unsigned long ip, unsigned long parent_ip,
-                                    struct ftrace_ops *ops,
+    struct ftrace_ops* ops,
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6,7,0)
-                                    struct ftrace_regs *fregs
+    struct ftrace_regs* fregs
 #else
-                                    struct pt_regs *regs
+    struct pt_regs* regs
 #endif
 )
 {
-    struct ftrace_hook *hook = container_of(ops, struct ftrace_hook, ops);
+    struct ftrace_hook* hook = container_of(ops, struct ftrace_hook, ops);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6,7,0)
-    struct pt_regs *regs = ftrace_get_regs(fregs);
+    struct pt_regs* regs = ftrace_get_regs(fregs);
 #endif
 
 #if USE_FENTRY_OFFSET
@@ -61,7 +61,7 @@ static void notrace fh_ftrace_thunk(unsigned long ip, unsigned long parent_ip,
 #endif
 }
 
-int fh_install_hook(struct ftrace_hook *hook)
+int fh_install_hook(struct ftrace_hook* hook)
 {
     int err = fh_resolve_hook_address(hook);
     if (err)
@@ -69,8 +69,8 @@ int fh_install_hook(struct ftrace_hook *hook)
 
     hook->ops.func = fh_ftrace_thunk;
     hook->ops.flags = FTRACE_OPS_FL_SAVE_REGS |
-                      FTRACE_OPS_FL_RECURSION |
-                      FTRACE_OPS_FL_IPMODIFY;
+        FTRACE_OPS_FL_RECURSION |
+        FTRACE_OPS_FL_IPMODIFY;
 
     err = ftrace_set_filter_ip(&hook->ops, hook->address, 0, 0);
     if (err) {
@@ -87,7 +87,7 @@ int fh_install_hook(struct ftrace_hook *hook)
     return 0;
 }
 
-void fh_remove_hook(struct ftrace_hook *hook)
+void fh_remove_hook(struct ftrace_hook* hook)
 {
     int err = unregister_ftrace_function(&hook->ops);
     if (err)
@@ -98,7 +98,7 @@ void fh_remove_hook(struct ftrace_hook *hook)
         printk(KERN_DEBUG "ftrace_hook: ftrace_set_filter_ip() failed: %d\n", err);
 }
 
-int fh_install_hooks(struct ftrace_hook *hooks, size_t count)
+int fh_install_hooks(struct ftrace_hook* hooks, size_t count)
 {
     int err;
     size_t i;
@@ -119,7 +119,7 @@ error:
     return err;
 }
 
-void fh_remove_hooks(struct ftrace_hook *hooks, size_t count)
+void fh_remove_hooks(struct ftrace_hook* hooks, size_t count)
 {
     for (size_t i = 0; i < count; i++)
         fh_remove_hook(&hooks[i]);
