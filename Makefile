@@ -1,5 +1,12 @@
 obj-m += syscall_monitor.o
-syscall_monitor-objs := src/main.o src/ftrace_helper.o src/syscall_hooks.o src/command_handler.o src/syscall_buffer.o src/blocklist.o
+
+syscall_monitor-objs := \
+	src/main.o\
+	src/ftrace_helper.o\
+	src/syscall_hooks.o\
+	src/command_handler.o\
+	src/syscall_buffer.o\
+	src/blocklist.o
 
 KDIR := /lib/modules/$(shell uname -r)/build
 PWD := $(shell pwd)
