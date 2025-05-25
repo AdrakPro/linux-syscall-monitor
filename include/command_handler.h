@@ -27,4 +27,4 @@ ssize_t monitor_read(struct file* file, char __user* buffer, size_t count, loff_
 ssize_t control_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos);
 ssize_t control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos);
 
-#endif /* _COMMAND_HANDLER_H_ */
+#endif
