@@ -1,5 +1,5 @@
-#ifndef _FTRACE_HOOK_H
-#define _FTRACE_HOOK_H
+#ifndef _FTRACE_HOOK_H_
+#define _FTRACE_HOOK_H_
 
 #include <linux/ftrace.h>
 #include <linux/version.h>
@@ -22,17 +22,17 @@
 #endif
 
 struct ftrace_hook {
-    const char *name;
-    void *function;
-    void *original;
+    const char* name;
+    void* function;
+    void* original;
 
     unsigned long address;
     struct ftrace_ops ops;
 };
 
-int fh_install_hook(struct ftrace_hook *hook);
-void fh_remove_hook(struct ftrace_hook *hook);
-int fh_install_hooks(struct ftrace_hook *hooks, size_t count);
-void fh_remove_hooks(struct ftrace_hook *hooks, size_t count);
+int fh_install_hook(struct ftrace_hook* hook);
+void fh_remove_hook(struct ftrace_hook* hook);
+int fh_install_hooks(struct ftrace_hook* hooks, size_t count);
+void fh_remove_hooks(struct ftrace_hook* hooks, size_t count);
 
-#endif // _FTRACE_HOOK_H
+#endif // _FTRACE_HOOK_H_

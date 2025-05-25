@@ -13,33 +13,33 @@ int syscall_level = 1;
 ssize_t control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos) {
     char msg[64];
     int len;
-    
+
     if (*ppos > 0)
-    return 0;
-    
+        return 0;
+
     len = snprintf(msg, sizeof(msg), "logging=%d level=%d\n", logging_enabled, syscall_level);
     if (copy_to_user(buf, msg, len))
-    return -EFAULT;
-    
+        return -EFAULT;
+
     *ppos += len;
     return len;
 }
 
 ssize_t control_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos) {
     char command_buffer[MAX_CMD_LEN];
-    
+
     if (count >= sizeof(command_buffer))
-    return -EINVAL;
-    
+        return -EINVAL;
+
     if (copy_from_user(command_buffer, buffer, count))
-    return -EFAULT;
-    
+        return -EFAULT;
+
     command_buffer[count] = '\0';
     if (count > 0 && command_buffer[count - 1] == '\n')
-    command_buffer[count - 1] = '\0';
-    
+        command_buffer[count - 1] = '\0';
+
     pr_info("syscall_monitor: received command: %s\n", command_buffer);
-    
+
     if (strcmp(command_buffer, "startlogging") == 0) {
         logging_enabled = true;
         pr_info("syscall_monitor: logging enabled\n");
@@ -54,28 +54,29 @@ ssize_t control_write(struct file* file, const char __user* buffer, size_t count
             if (level >= 1 && level <= 3) {
                 syscall_level = level;
                 pr_info("syscall_monitor: syscall level set to %d\n", level);
-            } else {
+            }
+            else {
                 pr_warn("syscall_monitor: invalid syscall level: %d\n", level);
             }
         }
         else {
             char cmd[16];
             char path[256];
-            
+
             if (sscanf(command_buffer, "%15s %255s", cmd, path) == 2) {
                 if (strcmp(cmd, "block") == 0) {
                     int ret = blocklist_add(path);
                     if (ret == 0)
-                    pr_info("syscall_monitor: blocked %s\n", path);
+                        pr_info("syscall_monitor: blocked %s\n", path);
                     else
-                    pr_warn("syscall_monitor: failed to block %s (err=%d)\n", path, ret);
+                        pr_warn("syscall_monitor: failed to block %s (err=%d)\n", path, ret);
                 }
                 else if (strcmp(cmd, "unblock") == 0) {
                     int ret = blocklist_remove(path);
                     if (ret == 0)
-                    pr_info("syscall_monitor: unblocked %s\n", path);
+                        pr_info("syscall_monitor: unblocked %s\n", path);
                     else
-                    pr_warn("syscall_monitor: failed to unblock %s (err=%d)\n", path, ret);
+                        pr_warn("syscall_monitor: failed to unblock %s (err=%d)\n", path, ret);
                 }
                 else {
                     pr_warn("syscall_monitor: unknown command: %s\n", cmd);

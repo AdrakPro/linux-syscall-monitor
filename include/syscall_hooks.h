@@ -10,7 +10,7 @@
 
 int syscall_hooks_init(void);
 void syscall_hooks_cleanup(void);
-void log_syscall(const char *syscall, int level, const char *proc_exe, const char *target_file);
-void log_process_syscall(const char *syscall, int level, const char *proc_exe);
+void log_syscall(const char* syscall, int level, const char* proc_exe, const char* target_file);
+void log_process_syscall(const char* syscall, int level, const char* proc_exe);
 
 #endif /* _SYSCALL_HOOKS_H_ */
