@@ -29,8 +29,6 @@ void syscall_buffer_cleanup(void) {
 		kfree(syscall_buffer.records);
 }
 
-
-
 int syscall_buffer_write(const struct syscall_record* record)
 {
 	unsigned long flags;

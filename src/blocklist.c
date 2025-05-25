@@ -5,10 +5,10 @@
 
 #define MAX_BLOCKLIST_SIZE 32
 
-static char *blocklist[MAX_BLOCKLIST_SIZE];
+static char* blocklist[MAX_BLOCKLIST_SIZE];
 static int blocklist_count = 0;
 
-int blocklist_add(const char *path)
+int blocklist_add(const char* path)
 {
 	if (blocklist_count >= MAX_BLOCKLIST_SIZE) {
 		pr_warn("blocklist_add: blocklist is full, cannot add %s\n", path);
@@ -31,7 +31,7 @@ int blocklist_add(const char *path)
 	return 0;
 }
 
-int blocklist_remove(const char *path)
+int blocklist_remove(const char* path)
 {
 	for (int i = 0; i < blocklist_count; i++) {
 		if (strcmp(blocklist[i], path) == 0) {
@@ -49,7 +49,7 @@ int blocklist_remove(const char *path)
 	return -ENOENT;
 }
 
-bool is_path_blocked(const char *path)
+bool is_path_blocked(const char* path)
 {
 	for (int i = 0; i < blocklist_count; i++) {
 		if (strcmp(blocklist[i], path) == 0)

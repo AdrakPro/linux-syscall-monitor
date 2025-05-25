@@ -69,3 +69,6 @@ history
 
 # Documentation output
 docs
+
+# Test output
+tests/*.txt
