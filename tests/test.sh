@@ -1,5 +1,3 @@
-#!/bin/bash
-
 MODULE_NAME="syscall_monitor"
 KO_PATH="${MODULE_NAME}.ko"
 PROC_DIR="/proc/${MODULE_NAME}"
@@ -59,9 +57,8 @@ if ! echo "setsyscalllevel 1" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
-echo "[*] building test_syscall..."
-gcc "tests/test_syscall.c" -o "tests/test_syscall.out" || (echo "[!] Failed to build test_syscall.c." exit 1)
-./tests/test_syscall.out && rm -f tests/test_syscall.out
+gcc "tests/test.c" -o "test" || exit 1
+./"test"
 
 echo "[*] block /usr/bin/nano"
 if ! echo "block /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
@@ -76,6 +73,34 @@ if ! echo "unblock /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
     sudo rmmod "$MODULE_NAME"
     exit 1
 fi
+echo "[*] setsyscalllevel 1"
+if ! echo "setsyscalllevel 1" | sudo tee "$CONTROL_FILE" > /dev/null; then
+    echo "[!] Failed to set syscall level."
+    sudo rmmod "$MODULE_NAME"
+    exit 1
+fi
+
+echo "[*] block /usr/bin/nano"
+if ! echo "block /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
+    echo "[!] Failed to block /usr/bin/nano."
+    sudo rmmod "$MODULE_NAME"
+    exit 1
+fi
+
+echo "[*] Running blocked binary: /usr/bin/nano"
+timeout 3s /usr/bin/nano 2>/dev/null || echo "(nano exited or was blocked)"
+
+echo "[*] Reading logs to ensure /usr/bin/nano is not present..."
+if sudo cat "$MONITOR_FILE" | grep -q "/usr/bin/nano"; then
+    echo "[!] Test failed: nano is present in monitor log despite being blocked."
+    sudo rmmod "$MODULE_NAME"
+    exit 1
+else
+    echo "[+] Test passed: nano was successfully blocked and not logged."
+fi
+
+# Wait for user input before continuing
+read -p "[*] Press Enter to continue and stop logging..."
 
 echo "[*] stoplogging"
 if ! echo "stoplogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
@@ -84,6 +109,7 @@ if ! echo "stoplogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
+read -p "[*] Press Enter to continue..."
 # 6. read from monitor file
 echo "[*] Attempting to read from monitor:"
 timeout 2 cat "$MONITOR_FILE" || echo "(no logs yet)"
