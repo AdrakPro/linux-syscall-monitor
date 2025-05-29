@@ -102,9 +102,46 @@ static void get_path_from_fd(int fd, char* buf, size_t buflen)
     fput(file);
 }
 
+static bool is_kernel_log(const char *exe_path, const char* file_path)
+{
+    static const char* ignore_paths[] = {
+        "/dev/kmsg",
+        "/proc/kmsg",
+        "/proc/syscall_monitor",
+        "/proc/syscall_monitor/control",
+        "/proc/syscall_monitor/monitor",
+        "/var/log/kern.log",
+        "/var/log/syslog",
+        // Exe
+        "/usr/bin/dmesg",
+        // dont know if to block it but there is a lot of it
+        "anon_inode:[eventfd]",
+        "/dev/tty",
+        NULL
+    };
+
+    const char **p;
+    for (p = ignore_paths; *p; p++) {
+        if (exe_path && strcmp(exe_path, *p) == 0) {
+            return true;
+        }
+        if (file_path && strcmp(file_path, *p) == 0) {
+            return true;
+        }
+    }
+
+    // Also ignore kernel threads (marked as "unknown")
+    if (exe_path && strcmp(exe_path, "unknown") == 0) {
+        return true;
+    }
+
+    return false;
+}
+
+
 // Used inline functions for runtime checking syscall_level, because macros are compile time
 static inline void should_log_syscall(const char* syscall, int required_level, const char* exe_path, const char* file_path) {
-    if (is_path_blocked(file_path))
+    if (is_path_blocked(file_path) || is_kernel_log(exe_path, file_path))
         return;
 
     if (logging_enabled && syscall_level >= required_level)
@@ -389,11 +426,11 @@ IMPLEMENT_HOOK_NO_PTREGS(execveat,
       */
     static struct ftrace_hook monitored_syscall_hooks[] = {
     #ifdef PTREGS_SYSCALL_STUBS
-    // HOOK("__x64_sys_open", hook_open, &orig_open),
-    // HOOK("__x64_sys_openat", hook_openat, &orig_openat),
+    HOOK("__x64_sys_open", hook_open, &orig_open),
+    HOOK("__x64_sys_openat", hook_openat, &orig_openat),
     HOOK("__x64_sys_open_by_handle_at", hook_open_by_handle_at, &orig_open_by_handle_at),
-    // HOOK("__x64_sys_write", hook_write, &orig_write),
-    // HOOK("__x64_sys_writev", hook_writev, &orig_writev),
+    HOOK("__x64_sys_write", hook_write, &orig_write),
+    HOOK("__x64_sys_writev", hook_writev, &orig_writev),
     HOOK("__x64_sys_pwrite64", hook_pwrite64, &orig_pwrite64),
     HOOK("__x64_sys_pwritev", hook_pwritev, &orig_pwritev),
     HOOK("__x64_sys_pwritev2", hook_pwritev2, &orig_pwritev2),
