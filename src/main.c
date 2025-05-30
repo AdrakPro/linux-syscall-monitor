@@ -27,6 +27,12 @@ static struct proc_dir_entry* monitor_entry;
 static int __init syscall_monitor_init(void)
 {
     int err;
+
+    if (!try_module_get(THIS_MODULE)) {
+        pr_err("syscall_monitor: could not lock module (try_module_get failed)\n");
+        return -EBUSY;
+    }
+
     proc_dir = proc_mkdir(PROC_DIRNAME, NULL);
     if (!proc_dir) {
         pr_err("syscall_monitor: failed to create /proc/%s\n", PROC_DIRNAME);
@@ -46,7 +52,6 @@ static int __init syscall_monitor_init(void)
     }
 
     err = syscall_hooks_init();
-
     if (err) {
         pr_err("syscall_monitor: failed to initialize syscall hooks\n");
         if (monitor_entry)
@@ -64,25 +69,4 @@ static int __init syscall_monitor_init(void)
     return 0;
 }
 
-/**
- * Cleans up the syscall monitor module.
- *
- * Removes `/proc/syscall_monitor` and its `control` and `monitor` entries.
- * Cleans up syscall hooks before removing procfs entries.
- */
-static void __exit syscall_monitor_exit(void)
-{
-    syscall_hooks_cleanup();
-
-    if (monitor_entry)
-        proc_remove(monitor_entry);
-    if (control_entry)
-        proc_remove(control_entry);
-    if (proc_dir)
-        proc_remove(proc_dir);
-
-    pr_info("syscall_monitor: module unloaded\n");
-}
-
 module_init(syscall_monitor_init);
-module_exit(syscall_monitor_exit);
