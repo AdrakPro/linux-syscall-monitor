@@ -1,6 +1,6 @@
 # Prerequisites
 *.d
-
+test
 # Compiled Object files
 *.slo
 *.lo
@@ -10,6 +10,12 @@
 # Precompiled Headers
 *.gch
 *.pch
+
+# Temp files
+*~
+*.swp
+*.bak
+*.tmp
 
 # Compiled Dynamic libraries
 *.so

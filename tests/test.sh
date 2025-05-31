@@ -6,6 +6,8 @@ MONITOR_FILE="${PROC_DIR}/monitor"
 
 echo "== Syscall Monitor Full Test =="
 
+sudo dmesg -C 
+
 # 1. unloading previous driver
 if lsmod | grep -q "^$MODULE_NAME"; then
     echo "[*] Removing existing module..."
@@ -50,8 +52,8 @@ if ! echo "startlogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
-echo "[*] setsyscalllevel 1"
-if ! echo "setsyscalllevel 1" | sudo tee "$CONTROL_FILE" > /dev/null; then
+echo "[*] setsyscalllevel 3"
+if ! echo "setsyscalllevel 3" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to set syscall level."
     sudo rmmod "$MODULE_NAME"
     exit 1
@@ -67,6 +69,7 @@ if ! echo "block /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
+read -p "[*] Press Enter to continue and stop logging..."
 echo "[*] unblock /usr/bin/nano"
 if ! echo "unblock /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to unblock /usr/bin/nano."
@@ -102,6 +105,9 @@ fi
 # Wait for user input before continuing
 read -p "[*] Press Enter to continue and stop logging..."
 
+# Wait for user input before continuing
+read -p "[*] Press Enter to continue and stop logging..."
+
 echo "[*] stoplogging"
 if ! echo "stoplogging" | sudo tee "$CONTROL_FILE" > /dev/null; then
     echo "[!] Failed to stop logging."
@@ -112,7 +118,7 @@ fi
 read -p "[*] Press Enter to continue..."
 # 6. read from monitor file
 echo "[*] Attempting to read from monitor:"
-timeout 2 cat "$MONITOR_FILE" || echo "(no logs yet)"
+cat "$MONITOR_FILE" || echo "(no logs yet)"
 
 # 7. cleanup
 echo "[*] Removing module..."

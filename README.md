@@ -104,6 +104,12 @@ ls /proc/syscall_monitor
 cat /proc/syscall_monitor/monitor
 ```
 
+### Lint
+
+```bash
+find . -type f \( -name '*.c' -o -name '*.h' \) -exec clang-format-14 -i {} +
+```
+
 ### Debugging
 
 While performing build and test steps above, you can have separate commandline window opened with tracking kernel output in realtime.
