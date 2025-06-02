@@ -45,7 +45,7 @@ jobs:
       - name: Run build script
         run: ./build.sh linux-headers-${{ matrix.kernel }}
 
-      # - name: Make test.sh executable
+      # - name: Make test.sh executable # disable before next PR that will redesign tests
       #   run: chmod +x ./tests/test.sh
 
       # - name: Run test script
