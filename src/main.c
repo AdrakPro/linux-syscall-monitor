@@ -1,6 +1,7 @@
 #include <linux/module.h>
 #include <linux/proc_fs.h>
 #include "command_handler.h"
+#include "syscall_buffer.h"
 #include "syscall_hooks.h"
 
 #define PROC_DIRNAME "syscall_monitor"
@@ -10,7 +11,7 @@
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Apriorit linux syscall monitoring");
 MODULE_DESCRIPTION("Kernel module to monitor and control syscall access");
-MODULE_VERSION("0.3");
+MODULE_VERSION("0.5");
 
 static struct proc_dir_entry* proc_dir;
 static struct proc_dir_entry* control_entry;
@@ -19,8 +20,9 @@ static struct proc_dir_entry* monitor_entry;
 /**
  * Initializes the syscall monitor module.
  *
- * Creates the `/proc/syscall_monitor` directory and adds `control` and `monitor` entries,
- * each with appropriate `proc_ops` handlers. Logs success or error messages.
+ * Creates the `/proc/syscall_monitor` directory and adds `control` and
+ * `monitor` entries, each with appropriate `proc_ops` handlers. Logs success or
+ * error messages.
  *
  * @return 0 on success, or a negative error code (e.g., -ENOMEM) on failure.
  */
@@ -42,14 +44,17 @@ static int __init syscall_monitor_init(void)
     control_entry = proc_create(CONTROL_FILENAME, 0666, proc_dir, &syscall_monitor_control_ops);
     monitor_entry = proc_create(MONITOR_FILENAME, 0444, proc_dir, &syscall_monitor_monitor_ops);
 
-    if (!control_entry || !monitor_entry) {
-        pr_err("syscall_monitor: failed to create proc entries\n");
-        if (control_entry)
-            proc_remove(control_entry);
-        if (proc_dir)
-            proc_remove(proc_dir);
-        return -ENOMEM;
-    }
+	if (!control_entry || !monitor_entry) {
+		pr_err("syscall_monitor: failed to create proc entries\n");
+		if (control_entry)
+      proc_remove(control_entry);
+		if (proc_dir)
+      proc_remove(proc_dir);
+
+		syscall_buffer_cleanup();
+
+		return -ENOMEM;
+	}
 
     err = syscall_hooks_init();
     if (err) {
@@ -63,10 +68,10 @@ static int __init syscall_monitor_init(void)
         return err;
     }
 
-    pr_info("syscall_monitor: module loaded, /proc/%s/{%s,%s} created\n",
-        PROC_DIRNAME, CONTROL_FILENAME, MONITOR_FILENAME);
+	pr_info("syscall_monitor: module loaded, /proc/%s/{%s,%s} created\n",
+			PROC_DIRNAME, CONTROL_FILENAME, MONITOR_FILENAME);
 
-    return 0;
+	return 0;
 }
 
 module_init(syscall_monitor_init);

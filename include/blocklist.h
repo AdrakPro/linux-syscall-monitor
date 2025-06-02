@@ -1,15 +1,19 @@
-#ifndef _BLOCKLIST_H_
-#define _BLOCKLIST_H_
+#ifndef _BLOCKLIST_H
+#define _BLOCKLIST_H
 
-#include <linux/types.h>
+#include <linux/list.h>
+#include <linux/spinlock.h>
 
-/* Add a path to the blocklist */
+struct blocklist_node {
+	char* path;
+	struct list_head list;
+};
+
+extern struct list_head blocklist_head;
+extern spinlock_t blocklist_lock;
+
+bool is_exe_blocked(const char* path);
 int blocklist_add(const char* path);
-
-/* Remove a path from the blocklist */
 int blocklist_remove(const char* path);
 
-/* Check if a path is blocked */
-bool is_path_blocked(const char* path);
-
-#endif /* _BLOCKLIST_H_ */
+#endif /* _BLOCKLIST_H */
