@@ -1,7 +1,7 @@
+#include "syscall_buffer.h"
 #include <linux/printk.h>
 #include <linux/slab.h>
 #include <linux/spinlock.h>
-#include "syscall_buffer.h"
 
 /* Circular buffer */
 static struct {
@@ -15,8 +15,7 @@ int syscall_buffer_init(void)
 {
 	syscall_buffer.records = kmalloc(
 		sizeof(struct syscall_record) * SYSCALL_BUFFER_SIZE, GFP_KERNEL);
-	if (!syscall_buffer.records) 
-    return -ENOMEM;
+	if (!syscall_buffer.records) return -ENOMEM;
 
 	syscall_buffer.head = 0;
 	syscall_buffer.tail = 0;
@@ -32,8 +31,7 @@ int syscall_buffer_write(const struct syscall_record* record)
 	unsigned long flags;
 	unsigned int next_head;
 
-	if (!record || !syscall_buffer.records) 
-    return -EINVAL;
+	if (!record || !syscall_buffer.records) return -EINVAL;
 
 	spin_lock_irqsave(&syscall_buffer.lock, flags);
 
@@ -57,8 +55,7 @@ int syscall_buffer_read(struct syscall_record* record)
 	unsigned long flags;
 	int error = 0;
 
-	if (!record || !syscall_buffer.records) 
-    return -EINVAL;
+	if (!record || !syscall_buffer.records) return -EINVAL;
 
 	spin_lock_irqsave(&syscall_buffer.lock, flags);
 
@@ -73,7 +70,7 @@ int syscall_buffer_read(struct syscall_record* record)
 
 out:
 	spin_unlock_irqrestore(&syscall_buffer.lock, flags);
-  
+
 	return error;
 }
 

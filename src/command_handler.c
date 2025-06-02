@@ -6,7 +6,6 @@
 #include "blocklist.h"
 #include "command_handler.h"
 #include "syscall_buffer.h"
-#include "command_handler.h"
 
 #define MAX_CMD_LEN 256
 
@@ -18,24 +17,20 @@ struct monitor_private_data {
 	unsigned int read_count;
 };
 
-ssize_t control_read(struct file* file, 
-                     char __user* buf, 
-                     size_t count, 
-                     loff_t* ppos)
+ssize_t
+control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos)
 {
 	char msg[64];
 	int len;
 
-	if (*ppos > 0) 
-    return 0;
+	if (*ppos > 0) return 0;
 
 	len = snprintf(msg, sizeof(msg), "logging=%d level=%d\n", logging_enabled,
 				   syscall_level);
-	if (copy_to_user(buf, msg, len)) 
-    return -EFAULT;
+	if (copy_to_user(buf, msg, len)) return -EFAULT;
 
 	*ppos += len;
-  
+
 	return len;
 }
 
@@ -46,11 +41,9 @@ ssize_t control_write(struct file* file,
 {
 	char command_buffer[MAX_CMD_LEN];
 
-	if (count >= sizeof(command_buffer)) 
-    return -EINVAL;
+	if (count >= sizeof(command_buffer)) return -EINVAL;
 
-	if (copy_from_user(command_buffer, buffer, count)) 
-    return -EFAULT;
+	if (copy_from_user(command_buffer, buffer, count)) return -EFAULT;
 
 	command_buffer[count] = '\0';
 	if (count > 0 && command_buffer[count - 1] == '\n')
@@ -66,7 +59,7 @@ ssize_t control_write(struct file* file,
 		pr_info("syscall_monitor: logging disabled\n");
 	} else {
 		int level;
-    
+
 		if (sscanf(command_buffer, "setsyscalllevel %d", &level) == 1) {
 			if (level >= 1 && level <= 3) {
 				syscall_level = level;
@@ -81,19 +74,21 @@ ssize_t control_write(struct file* file,
 			if (sscanf(command_buffer, "%15s %255s", cmd, path) == 2) {
 				if (strcmp(cmd, "block") == 0) {
 					int ret = blocklist_add(path);
-          
+
 					if (ret == 0)
 						pr_info("syscall_monitor: blocked %s\n", path);
 					else
-						pr_warn("syscall_monitor: failed to block %s (err=%d)\n",
+						pr_warn(
+							"syscall_monitor: failed to block %s (err=%d)\n",
 							path, ret);
 				} else if (strcmp(cmd, "unblock") == 0) {
 					int ret = blocklist_remove(path);
-          
+
 					if (ret == 0)
 						pr_info("syscall_monitor: unblocked %s\n", path);
 					else
-						pr_warn("syscall_monitor: failed to unblock %s (err=%d)\n",
+						pr_warn(
+							"syscall_monitor: failed to unblock %s (err=%d)\n",
 							path, ret);
 				} else {
 					pr_warn("syscall_monitor: unknown command: %s\n", cmd);
@@ -103,7 +98,7 @@ ssize_t control_write(struct file* file,
 			}
 		}
 	}
-  
+
 	return count;
 }
 
@@ -112,26 +107,23 @@ static int monitor_open(struct inode* inode, struct file* file)
 	struct monitor_private_data* priv;
 
 	priv = kmalloc(sizeof(*priv), GFP_KERNEL);
-	if (!priv) 
-    return -ENOMEM;
+	if (!priv) return -ENOMEM;
 
 	priv->read_count = 0;
 	file->private_data = priv;
-  
+
 	return 0;
 }
 
 static int monitor_release(struct inode* inode, struct file* file)
 {
 	kfree(file->private_data);
-  
+
 	return 0;
 }
 
-ssize_t monitor_read(struct file* file, 
-                     char __user* buffer, 
-                     size_t count, 
-                     loff_t* ppos)
+ssize_t
+monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos)
 {
 	struct monitor_private_data* priv = file->private_data;
 	struct syscall_record rec;
@@ -149,11 +141,9 @@ ssize_t monitor_read(struct file* file,
 		len = strnlen(rec.data, MAX_SYSCALL_RECORD_LEN);
 
 		// Check if we can fit this record in buffer
-		if (len + 1 > count) 
-      break;
+		if (len + 1 > count) break;
 
-		if (copy_to_user(buffer, rec.data, len)) 
-      return -EFAULT;
+		if (copy_to_user(buffer, rec.data, len)) return -EFAULT;
 
 		buffer += len;
 		bytes_copied += len;

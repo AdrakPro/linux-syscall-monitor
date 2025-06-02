@@ -1,8 +1,8 @@
-#include <linux/module.h>
-#include <linux/proc_fs.h>
 #include "command_handler.h"
 #include "syscall_buffer.h"
 #include "syscall_hooks.h"
+#include <linux/module.h>
+#include <linux/proc_fs.h>
 
 #define PROC_DIRNAME "syscall_monitor"
 #define CONTROL_FILENAME "control"
@@ -30,22 +30,22 @@ static int __init syscall_monitor_init(void)
 {
 	int err;
 	err = syscall_buffer_init();
-  
+
 	if (err) {
 		pr_err("syscall_monitor: failed to initialize syscall buffer\n");
-    
+
 		return err;
 	}
 
 	proc_dir = proc_mkdir(PROC_DIRNAME, NULL);
-  
+
 	if (!proc_dir) {
 		pr_err("syscall_monitor: failed to create /proc/%s\n", PROC_DIRNAME);
 		syscall_buffer_cleanup();
-    
+
 		return -ENOMEM;
 	}
-  
+
 	control_entry = proc_create(CONTROL_FILENAME, 0666, proc_dir,
 								&syscall_monitor_control_ops);
 	monitor_entry = proc_create(MONITOR_FILENAME, 0444, proc_dir,
@@ -53,13 +53,11 @@ static int __init syscall_monitor_init(void)
 
 	if (!control_entry || !monitor_entry) {
 		pr_err("syscall_monitor: failed to create proc entries\n");
-		if (control_entry) 
-      proc_remove(control_entry);
-		if (proc_dir) 
-      proc_remove(proc_dir);
-    
+		if (control_entry) proc_remove(control_entry);
+		if (proc_dir) proc_remove(proc_dir);
+
 		syscall_buffer_cleanup();
-    
+
 		return -ENOMEM;
 	}
 
@@ -67,12 +65,9 @@ static int __init syscall_monitor_init(void)
 
 	if (err) {
 		pr_err("syscall_monitor: failed to initialize syscall hooks\n");
-		if (monitor_entry) 
-      proc_remove(monitor_entry);
-		if (control_entry) 
-      proc_remove(control_entry);
-		if (proc_dir) 
-      proc_remove(proc_dir);
+		if (monitor_entry) proc_remove(monitor_entry);
+		if (control_entry) proc_remove(control_entry);
+		if (proc_dir) proc_remove(proc_dir);
 
 		syscall_buffer_cleanup();
 
@@ -95,12 +90,9 @@ static void __exit syscall_monitor_exit(void)
 {
 	syscall_hooks_cleanup();
 
-	if (monitor_entry) 
-    proc_remove(monitor_entry);
-	if (control_entry) 
-    proc_remove(control_entry);
-	if (proc_dir) 
-    proc_remove(proc_dir);
+	if (monitor_entry) proc_remove(monitor_entry);
+	if (control_entry) proc_remove(control_entry);
+	if (proc_dir) proc_remove(proc_dir);
 
 	syscall_buffer_cleanup();
 	pr_info("syscall_monitor: module unloaded\n");
