@@ -66,7 +66,6 @@ THREADS=$(nproc)
 
 echo "== Building $MODULE_NAME with $THREADS threads =="
 
-make clean
 ccache make -j$THREADS
 
 if [ $? -ne 0 ]; then
