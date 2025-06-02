@@ -15,6 +15,7 @@ A Linux kernel module that monitors selected system calls and can block specific
    - [Prerequisites](#prerequisites)
    - [Building](#building)
    - [Testing](#testing)
+   - [Linting](#linting)
    - [Debugging](#debugging)
 
 ## Project Purpose
@@ -29,16 +30,16 @@ To provide a monitoring and control mechanism over selected Linux system calls (
 
 ### Components
 
-- `main.c`  
+- `main.c`
   Initializes the `/proc/syscall_monitor` directory with `control` and `monitor` entries.
 
-- `command_handler.c`  
+- `command_handler.c`
   Implements the read/write handlers for `/proc/syscall_monitor/control` to manage logging, syscall level, and path-based blocking.
 
-- `blocklist.c`  
+- `blocklist.c`
   Placeholder implementation for managing a list of blocked executable paths.
 
-- `syscall_buffer.c`  
+- `syscall_buffer.c`
   Placeholder implementation for buffering syscall log events, used by the `/proc/syscall_monitor/monitor` read handler.
 
 ### Procfs Commands
@@ -52,6 +53,12 @@ Write the following commands to `/proc/syscall_monitor/control`:
 | `setsyscalllevel <1/2/3>`     | Adjusts monitored syscall level    |
 | `block <path>`                | Blocks execution of binary at path |
 | `unblock <path>`              | Unblocks execution at path         |
+
+For example to enable logging:
+
+```bash
+echo "startlogging" | sudo tee syscall_monitor > /dev/null
+```
 
 To read syscall log output, use:
 
@@ -89,22 +96,25 @@ Run following commands to build the `syscall_monitor.ko` file. It automatically 
 ```bash
 chmod +x build.sh
 ./build.sh
-sudo insmod syscall_monitor.ko
+sudo insmod syscall_monitor.ko # to load the driver
+./build.sh clean # to clean the environment after building
 ```
 
 ### Testing
 
 Run following commands to perform tests. It automatically removes previous driver and loads again. Automatically removes the driver, return 0 if all test cases succeed.
+<!-- in final version, update line above to say that driver is not removable after installing -->
 
 ```bash
-chmod +x tests/test.sh
-./tests/test.sh
-# note that final project version won't fail below as the module won't be unloaded after testing
-ls /proc/syscall_monitor
-cat /proc/syscall_monitor/monitor
+chmod +x tests/test_all.sh
+./tests/test_all.sh
+ls /proc/syscall_monitor # see the interface manually
+cat /proc/syscall_monitor/monitor # check the monitor output
 ```
 
-### Lint
+### Linting
+
+Following lint requires `clang-format-14` package.
 
 ```bash
 find . -type f \( -name '*.c' -o -name '*.h' \) -exec clang-format-14 -i {} +

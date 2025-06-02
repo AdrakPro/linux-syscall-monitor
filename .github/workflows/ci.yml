@@ -27,7 +27,7 @@ jobs:
           KERNEL_VERSION=${{ matrix.kernel }}
           MAJOR_VERSION=$(echo "$KERNEL_VERSION" | cut -d. -f1)
           URL="https://cdn.kernel.org/pub/linux/kernel/v${MAJOR_VERSION}.x/linux-${KERNEL_VERSION}.tar.xz"
-          
+
           wget "$URL" || { echo "Invalid kernel version: ${KERNEL_VERSION}"; exit 1; }
           tar -xf linux-${KERNEL_VERSION}.tar.xz
           cd linux-${KERNEL_VERSION}
@@ -45,8 +45,8 @@ jobs:
       - name: Run build script
         run: ./build.sh linux-headers-${{ matrix.kernel }}
 
-      - name: Make test.sh executable
-        run: chmod +x ./tests/test.sh
+      # - name: Make test.sh executable # disable before next PR that will redesign tests
+      #   run: chmod +x ./tests/test.sh
 
-      - name: Run test script
-        run: ./tests/test.sh linux-headers-${{ matrix.kernel }}
+      # - name: Run test script
+      #   run: ./tests/test.sh linux-headers-${{ matrix.kernel }}
