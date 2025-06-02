@@ -1,3 +1,5 @@
+#!/bin/bash
+
 MODULE_NAME="syscall_monitor"
 KO_PATH="${MODULE_NAME}.ko"
 PROC_DIR="/proc/${MODULE_NAME}"
@@ -6,7 +8,7 @@ MONITOR_FILE="${PROC_DIR}/monitor"
 
 echo "== Syscall Monitor Full Test =="
 
-sudo dmesg -C 
+sudo dmesg -C
 
 # 1. unloading previous driver
 if lsmod | grep -q "^$MODULE_NAME"; then
@@ -59,8 +61,8 @@ if ! echo "setsyscalllevel 3" | sudo tee "$CONTROL_FILE" > /dev/null; then
     exit 1
 fi
 
-gcc "tests/test.c" -o "test" || exit 1
-./"test"
+gcc "tests/test_syscall.c" -o "test_syscall.out" || exit 1
+./"test_syscall.out"
 
 echo "[*] block /usr/bin/nano"
 if ! echo "block /usr/bin/nano" | sudo tee "$CONTROL_FILE" > /dev/null; then
