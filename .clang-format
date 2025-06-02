@@ -8,7 +8,6 @@ BinPackParameters: false
 AllowShortFunctionsOnASingleLine: None
 PointerAlignment: Left
 SpaceBeforeParens: ControlStatements
-ColumnLimit: 90
 AlwaysBreakAfterReturnType: None
 AllowAllParametersOfDeclarationOnNextLine: false
 AlignAfterOpenBracket: Align
