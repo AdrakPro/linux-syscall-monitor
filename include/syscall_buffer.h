@@ -5,7 +5,7 @@
 
 #define MAX_SYSCALL_RECORD_LEN 384
 // Buffer size should be a power of 2 (for optimization purposes)
-#define SYSCALL_BUFFER_SIZE 2048
+#define SYSCALL_BUFFER_SIZE 8192
 
 struct syscall_record {
 	char data[MAX_SYSCALL_RECORD_LEN];

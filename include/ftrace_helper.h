@@ -5,6 +5,14 @@
 #include <linux/kprobes.h>
 #include <linux/version.h>
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4,7,0)
+    #define FTRACE_OPS_FL_RECURSION 0
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(5,10,0)
+    #define FTRACE_OPS_FL_RECURSION FTRACE_OPS_FL_RECURSION_SAFE
+#else
+    #define FTRACE_OPS_FL_RECURSION FTRACE_OPS_FL_RECURSION // use kernel's flag
+#endif
+
 #if defined(CONFIG_X86_64) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0))
 #define PTREGS_SYSCALL_STUBS 1
 #endif

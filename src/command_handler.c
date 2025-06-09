@@ -154,13 +154,28 @@ monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos)
 	return bytes_copied;
 }
 
+#ifdef USE_OLD_PROC_OPS
+/* Old kernels use file_operations */
+const struct file_operations syscall_monitor_control_fops = {
+    .read = control_read,
+    .write = control_write,
+};
+
+const struct file_operations syscall_monitor_monitor_fops = {
+    .open = monitor_open,
+    .release = monitor_release,
+    .read = monitor_read,
+};
+#else
+/* New kernels use proc_ops */
 struct proc_ops syscall_monitor_control_ops = {
-	.proc_read = control_read,
-	.proc_write = control_write,
+    .proc_read = control_read,
+    .proc_write = control_write,
 };
 
 struct proc_ops syscall_monitor_monitor_ops = {
-	.proc_open = monitor_open,
-	.proc_release = monitor_release,
-	.proc_read = monitor_read,
+    .proc_open = monitor_open,
+    .proc_release = monitor_release,
+    .proc_read = monitor_read,
 };
+#endif

@@ -46,10 +46,17 @@ static int __init syscall_monitor_init(void)
 		return -ENOMEM;
 	}
 
-	control_entry = proc_create(CONTROL_FILENAME, 0666, proc_dir,
-								&syscall_monitor_control_ops);
-	monitor_entry = proc_create(MONITOR_FILENAME, 0444, proc_dir,
-								&syscall_monitor_monitor_ops);
+#ifdef USE_OLD_PROC_OPS
+    control_entry = proc_create(CONTROL_FILENAME, 0666, proc_dir,
+                                &syscall_monitor_control_fops);
+    monitor_entry = proc_create(MONITOR_FILENAME, 0444, proc_dir,
+                                &syscall_monitor_monitor_fops);
+#else
+    control_entry = proc_create(CONTROL_FILENAME, 0666, proc_dir,
+                                &syscall_monitor_control_ops);
+    monitor_entry = proc_create(MONITOR_FILENAME, 0444, proc_dir,
+                                &syscall_monitor_monitor_ops);
+#endif
 
 	if (!control_entry || !monitor_entry) {
 		pr_err("syscall_monitor: failed to create proc entries\n");

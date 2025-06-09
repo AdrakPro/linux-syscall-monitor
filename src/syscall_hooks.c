@@ -38,10 +38,11 @@ static void get_process_exe_path(char* buf, size_t buflen)
 {
 	struct file* exe_file = NULL;
 	struct mm_struct* mm = current->mm;
+	char* path;
 
 	if (mm && mm->exe_file) {
 		exe_file = mm->exe_file;
-		char* path = d_path(&exe_file->f_path, buf, buflen);
+		path = d_path(&exe_file->f_path, buf, buflen);
 
 		if (IS_ERR(path))
 			snprintf(buf, buflen, "unknown");
@@ -116,12 +117,12 @@ static bool is_kernel_log(const char* exe_path, const char* file_path)
 		"/proc/syscall_monitor/control", "/proc/syscall_monitor/monitor",
 		"/var/log/kern.log", "/var/log/syslog",
 		// Exe
-		"/usr/bin/dmesg", "/usr/sbin/rsyslogd",
+		"/usr/bin/dmesg", "/bin/dmesg", "/usr/sbin/rsyslogd",
 		// For showcase purpose (temporary)
 		"/usr/bin/cat", "anon_inode:[eventfd]",
 		"/snap/firefox/6198/usr/lib/firefox/firefox",
-		"/usr/lib/systemd/systemd-journald", "/usr/bin/Xwayland", "/dev/tty",
-		"/opt/VBoxGuestAdditions-7.0.26/bin/VBoxClient",
+		"/usr/lib/systemd/systemd-journald", "/usr/bin/Xwayland", "/dev/tty", "/dev/pts/2", "/dev/pts/1", "/dev/pts/0",
+		"/opt/VBoxGuestAdditions-7.0.26/bin/VBoxClient", "/lib/systemd/systemd-journald", "/usr/lib/xorg/Xorg",
 		"/usr/libexec/gnome-terminal-server", NULL};
 
 	const char** p;
@@ -467,6 +468,7 @@ IMPLEMENT_HOOK_NO_PTREGS(
 	SYSCALL_LEVEL_2,
 	(dfd, filename, mode, flags))
 #endif
+
 /* ============================================================================
  * PROCESS SYSCALL HOOKS (LEVEL 3)
  * ============================================================================
@@ -723,14 +725,15 @@ static struct ftrace_hook monitored_syscall_hooks[] = {
  */
 int syscall_hooks_init(void)
 {
-	int err = fh_install_hooks(monitored_syscall_hooks,
-							   ARRAY_SIZE(monitored_syscall_hooks));
-	if (err)
-		pr_err("syscall_monitor: failed to install syscall hooks: %d\n", err);
-	else
-		pr_info("syscall_monitor: syscall hooks installed\n");
+    int err = fh_install_hooks(monitored_syscall_hooks,
+                               ARRAY_SIZE(monitored_syscall_hooks));
+    if (err) {
+        pr_err("syscall_monitor: failed to install syscall hooks: %d\n", err);
+        return err;
+    }
 
-	return err;
+    pr_info("syscall_monitor: syscall hooks installed\n");
+    return 0;
 }
 
 /**
@@ -740,9 +743,9 @@ int syscall_hooks_init(void)
  */
 void syscall_hooks_cleanup(void)
 {
-	fh_remove_hooks(monitored_syscall_hooks,
-					ARRAY_SIZE(monitored_syscall_hooks));
-	pr_info("syscall_monitor: Syscall hooks removed\n");
+    fh_remove_hooks(monitored_syscall_hooks,
+                    ARRAY_SIZE(monitored_syscall_hooks));
+    pr_info("syscall_monitor: Syscall hooks removed\n");
 }
 
 /**

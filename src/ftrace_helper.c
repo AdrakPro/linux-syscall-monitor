@@ -28,6 +28,7 @@ static int fh_resolve_hook_address(struct ftrace_hook* hook)
 	}
 
 #if USE_FENTRY_OFFSET
+ // This is for architectures where the ftrace call is at the beginning of the function and we need to skip the mcount call.
 	*((unsigned long*)hook->original) = hook->address + MCOUNT_INSN_SIZE;
 #else
 	*((unsigned long*)hook->original) = hook->address;
@@ -131,6 +132,9 @@ error:
 
 void fh_remove_hooks(struct ftrace_hook* hooks, size_t count)
 {
-	for (size_t i = 0; i < count; i++)
+	size_t i;
+
+    for (i = 0; i < count; i++) {
 		fh_remove_hook(&hooks[i]);
+    }
 }

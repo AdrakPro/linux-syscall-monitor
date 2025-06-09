@@ -64,9 +64,15 @@ fi
 
 THREADS=$(nproc)
 
-echo "== Building $MODULE_NAME with $THREADS threads =="
+# Detect kernel architecture
+ARCH_BIT=64
+if [ "$(uname -m)" = "i686" ] || [ "$(uname -m)" = "i386" ]; then
+    ARCH_BIT=32
+fi
 
-ccache make -j$THREADS
+echo "== Building $MODULE_NAME for $ARCH_BIT-bit architecture with $THREADS threads =="
+
+ccache make -j$THREADS ARCH_BIT=$ARCH_BIT
 
 if [ $? -ne 0 ]; then
     echo "[!] Build failed."

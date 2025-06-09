@@ -2,36 +2,33 @@
 #define _COMMAND_HANDLER_H_
 
 #include <linux/proc_fs.h>
+#include <linux/version.h>
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5,6,0)
+#define USE_OLD_PROC_OPS
+#endif
 
 extern bool logging_enabled;
 extern int syscall_level;
 
-/**
- * proc_ops structure for `/proc/syscall_monitor/control`.
- *
- * - `proc_read`: One-time read showing current logging state and syscall level.
- * - `proc_write`: Accepts commands to control logging, set syscall level, or
- * manage the blocklist.
- */
+#ifdef USE_OLD_PROC_OPS
+/* For kernels < 5.6 use file_operations */
+extern const struct file_operations syscall_monitor_control_fops;
+extern const struct file_operations syscall_monitor_monitor_fops;
+#else
+/* For kernels >= 5.6 use proc_ops */
 extern struct proc_ops syscall_monitor_control_ops;
-
-/**
- * proc_ops structure for `/proc/syscall_monitor/monitor`.
- *
- * - `proc_read`: Returns one syscall monitoring record per read from the
- * buffer. Returns 0 if already read or no data available.
- * - `proc_write`: Not implemented.
- */
 extern struct proc_ops syscall_monitor_monitor_ops;
+#endif
 
 ssize_t monitor_read(struct file* file,
-					 char __user* buffer,
-					 size_t count,
-					 loff_t* ppos);
+                     char __user* buffer,
+                     size_t count,
+                     loff_t* ppos);
 ssize_t control_write(struct file* file,
-					  const char __user* buffer,
-					  size_t count,
-					  loff_t* ppos);
+                      const char __user* buffer,
+                      size_t count,
+                      loff_t* ppos);
 ssize_t
 control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos);
 
