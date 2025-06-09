@@ -1,5 +1,5 @@
-#ifndef _SYSCALL_HOOKS_H_
-#define _SYSCALL_HOOKS_H_
+#ifndef __SYSCALL_HOOKS_H__
+#define __SYSCALL_HOOKS_H__
 
 #include "command_handler.h"
 #include "ftrace_helper.h"
@@ -16,4 +16,4 @@ void log_syscall(const char* syscall,
 				 const char* target_file);
 void log_process_syscall(const char* syscall, int level, const char* proc_exe);
 
-#endif /* _SYSCALL_HOOKS_H_ */
+#endif /* __SYSCALL_HOOKS_H__ */

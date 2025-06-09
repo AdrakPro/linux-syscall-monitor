@@ -1,5 +1,5 @@
-#ifndef _BLOCKLIST_H
-#define _BLOCKLIST_H
+#ifndef __BLOCKLIST_H__
+#define __BLOCKLIST_H__
 
 #include <linux/list.h>
 #include <linux/spinlock.h>
@@ -16,4 +16,4 @@ bool is_exe_blocked(const char* path);
 int blocklist_add(const char* path);
 int blocklist_remove(const char* path);
 
-#endif /* _BLOCKLIST_H */
+#endif /* __BLOCKLIST_H__ */

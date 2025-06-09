@@ -12,19 +12,22 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define TEST_FILE "/tmp/syscall_test_file"
-#define TEST_FILE2 "/tmp/syscall_test_file2"
-#define TEST_DIR "/tmp/syscall_test_dir"
-#define TEST_SYMLINK "/tmp/syscall_test_symlink"
+#define TEST_FILE "/tmp/mytest/syscall_test_file"
+#define TEST_FILE2 "/tmp/mytest/syscall_test_file2"
+#define TEST_DIR "/tmp/mytest/syscall_test_dir"
+#define TEST_SYMLINK "/tmp/mytest/syscall_test_symlink"
 #define MAX_HANDLE_SIZE 128
-
-// TODO: open_by_handle_at gives error and is not tested
 
 struct file_handle_t {
 	unsigned int handle_bytes;
 	int handle_type;
 	unsigned char f_handle[8];
 };
+
+int direct_open()
+{
+	return syscall(SYS_open, TEST_FILE, O_CREAT | O_WRONLY, 0600);
+}
 
 char* find_mount_point(int mount_id)
 {
@@ -81,7 +84,10 @@ void test_open_family()
 {
 	printf("\n=== Testing OPEN Family ===\n");
 
-	// Regular open
+	// open
+	int fd_open = direct_open();
+
+	// openat
 	int fd = open(TEST_FILE, O_CREAT | O_WRONLY | O_TRUNC, 0644);
 	printf("open() returned %d\n", fd);
 	close(fd);
@@ -225,29 +231,37 @@ void test_process_family()
 	waitpid(pid, NULL, 0);
 	printf("vfork() test completed\n");
 
-	// execve
-	char* argv[] = {"/bin/echo", "execve", "test", NULL};
-	char* envp[] = {"TEST=value", NULL};
-	printf("Attempting execve...\n");
-	execve(argv[0], argv, envp);
-	perror("execve failed");
+	// execve in a forked child, so parent survives for logging
+	pid = fork();
+	if (pid == 0) {
+		char* argv[] = {"/bin/echo", "execve", "test", NULL};
+		char* envp[] = {"TEST=value", NULL};
+		printf("Attempting execve...\n");
+		execve(argv[0], argv, envp);
+		perror("execve failed");
+		_exit(1);
+	}
+	waitpid(pid, NULL, 0);
 
-	// execveat (only if supported)
 #ifdef SYS_execveat
-	// Open directory for execveat
 	int dfd = open("/bin", O_RDONLY | O_DIRECTORY);
 	if (dfd >= 0) {
-		char* argv2[] = {"echo", "execveat", "test", NULL};
-		printf("Attempting execveat...\n");
-		syscall(SYS_execveat, dfd, "echo", argv2, envp, 0);
-		perror("execveat failed");
+		pid = fork();
+		if (pid == 0) {
+			char* argv2[] = {"echo", "execveat", "test", NULL};
+			char* envp2[] = {"TEST=value", NULL};
+			printf("Attempting execveat...\n");
+			syscall(SYS_execveat, dfd, "echo", argv2, envp2, 0);
+			perror("execveat failed");
+			_exit(1);
+		}
+		waitpid(pid, NULL, 0);
 		close(dfd);
 	} else {
 		printf("open(/bin) for execveat failed: %s\n", strerror(errno));
 	}
 #else
-	printf(
-		"execveat() test skipped (SYS_execveat not defined on this system)\n");
+	printf("execveat() test skipped (SYS_execveat not defined)\n");
 #endif
 }
 

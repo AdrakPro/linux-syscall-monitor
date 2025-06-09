@@ -32,10 +32,18 @@ endif
 
 INCLUDE_DIR := $(PWD)/include
 
-EXTRA_CFLAGS += -I$(INCLUDE_DIR)
+EXTRA_CFLAGS := -I$(INCLUDE_DIR) -O3 \
+	-Wall \
+	-Wextra \
+	-Wshadow \
+	-Wformat \
+	-Wstrict-prototypes \
+	-Wcast-align \
+	-Wwrite-strings \
+	-Wno-pointer-arith
 
 all:
-	$(MAKE) -C $(KDIR) M=$(PWD) ARCH=$(ARCH) modules EXTRA_CFLAGS="$(EXTRA_CFLAGS)" CC=$(CC)
+	$(MAKE) -C $(KDIR) M=$(PWD) modules EXTRA_CFLAGS="$(EXTRA_CFLAGS)"
 
 clean:
 	$(MAKE) -C $(KDIR) M=$(PWD) clean

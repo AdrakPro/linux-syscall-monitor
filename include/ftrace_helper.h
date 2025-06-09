@@ -1,5 +1,5 @@
-#ifndef _FTRACE_HOOK_H
-#define _FTRACE_HOOK_H
+#ifndef __FTRACE_HOOK_H__
+#define __FTRACE_HOOK_H__
 
 #include <linux/ftrace.h>
 #include <linux/kprobes.h>
@@ -44,4 +44,4 @@ void fh_remove_hook(struct ftrace_hook* hook);
 int fh_install_hooks(struct ftrace_hook* hooks, size_t count);
 void fh_remove_hooks(struct ftrace_hook* hooks, size_t count);
 
-#endif /* _FTRACE_HOOK_H */
+#endif /* __FTRACE_HOOK_H__ */

@@ -1,5 +1,5 @@
-#ifndef _COMMAND_HANDLER_H_
-#define _COMMAND_HANDLER_H_
+#ifndef __COMMAND_HANDLER_H__
+#define __COMMAND_HANDLER_H__
 
 #include <linux/proc_fs.h>
 #include <linux/version.h>
@@ -32,4 +32,4 @@ ssize_t control_write(struct file* file,
 ssize_t
 control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos);
 
-#endif /* _COMMAND_HANDLER_H_ */
+#endif /* __COMMAND_HANDLER_H__ */

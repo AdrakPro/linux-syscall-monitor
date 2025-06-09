@@ -1,5 +1,5 @@
-#ifndef _SYSCALL_BUFFER_H_
-#define _SYSCALL_BUFFER_H_
+#ifndef __SYSCALL_BUFFER_H__
+#define __SYSCALL_BUFFER_H__
 
 #include <linux/types.h>
 
@@ -16,4 +16,4 @@ void syscall_buffer_cleanup(void);
 int syscall_buffer_read(struct syscall_record* record);
 int syscall_buffer_write(const struct syscall_record* record);
 
-#endif /* _SYSCALL_BUFFER_H_ */
+#endif /* __SYSCALL_BUFFER_H__ */
