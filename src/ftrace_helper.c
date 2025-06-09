@@ -28,7 +28,8 @@ static int fh_resolve_hook_address(struct ftrace_hook* hook)
 	}
 
 #if USE_FENTRY_OFFSET
- // This is for architectures where the ftrace call is at the beginning of the function and we need to skip the mcount call.
+	// This is for architectures where the ftrace call is at the beginning of the function and we
+	// need to skip the mcount call.
 	*((unsigned long*)hook->original) = hook->address + MCOUNT_INSN_SIZE;
 #else
 	*((unsigned long*)hook->original) = hook->address;
@@ -57,8 +58,7 @@ static void notrace fh_ftrace_thunk(unsigned long ip,
 #if USE_FENTRY_OFFSET
 	regs->ip = (unsigned long)hook->function;
 #else
-	if (!within_module(parent_ip, THIS_MODULE))
-		regs->ip = (unsigned long)hook->function;
+	if (!within_module(parent_ip, THIS_MODULE)) regs->ip = (unsigned long)hook->function;
 #endif
 }
 
@@ -69,14 +69,12 @@ int fh_install_hook(struct ftrace_hook* hook)
 	if (err) return err;
 
 	hook->ops.func = fh_ftrace_thunk;
-	hook->ops.flags = FTRACE_OPS_FL_SAVE_REGS | FTRACE_OPS_FL_RECURSION |
-					  FTRACE_OPS_FL_IPMODIFY;
+	hook->ops.flags = FTRACE_OPS_FL_SAVE_REGS | FTRACE_OPS_FL_RECURSION | FTRACE_OPS_FL_IPMODIFY;
 
 	err = ftrace_set_filter_ip(&hook->ops, hook->address, 0, 0);
 
 	if (err) {
-		printk(KERN_DEBUG "ftrace_hook: ftrace_set_filter_ip() failed: %d\n",
-			   err);
+		printk(KERN_DEBUG "ftrace_hook: ftrace_set_filter_ip() failed: %d\n", err);
 
 		return err;
 	}
@@ -84,9 +82,7 @@ int fh_install_hook(struct ftrace_hook* hook)
 	err = register_ftrace_function(&hook->ops);
 
 	if (err) {
-		printk(KERN_DEBUG
-			   "ftrace_hook: register_ftrace_function() failed: %d\n",
-			   err);
+		printk(KERN_DEBUG "ftrace_hook: register_ftrace_function() failed: %d\n", err);
 
 		return err;
 	}
@@ -98,16 +94,11 @@ void fh_remove_hook(struct ftrace_hook* hook)
 {
 	int err = unregister_ftrace_function(&hook->ops);
 
-	if (err)
-		printk(KERN_DEBUG
-			   "ftrace_hook: unregister_ftrace_function() failed: %d\n",
-			   err);
+	if (err) printk(KERN_DEBUG "ftrace_hook: unregister_ftrace_function() failed: %d\n", err);
 
 	err = ftrace_set_filter_ip(&hook->ops, hook->address, 1, 0);
 
-	if (err)
-		printk(KERN_DEBUG "ftrace_hook: ftrace_set_filter_ip() failed: %d\n",
-			   err);
+	if (err) printk(KERN_DEBUG "ftrace_hook: ftrace_set_filter_ip() failed: %d\n", err);
 }
 
 int fh_install_hooks(struct ftrace_hook* hooks, size_t count)
@@ -134,7 +125,7 @@ void fh_remove_hooks(struct ftrace_hook* hooks, size_t count)
 {
 	size_t i;
 
-    for (i = 0; i < count; i++) {
+	for (i = 0; i < count; i++) {
 		fh_remove_hook(&hooks[i]);
-    }
+	}
 }

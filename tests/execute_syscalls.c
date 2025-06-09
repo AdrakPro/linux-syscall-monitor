@@ -39,8 +39,7 @@ char* find_mount_point(int mount_id)
 	while (getline(&line, &len, f) != -1) {
 		int id;
 		char mount_root[PATH_MAX], mount_point[PATH_MAX];
-		if (sscanf(line, "%d %*d %*s %*s %s %s", &id, mount_root,
-				   mount_point) == 3) {
+		if (sscanf(line, "%d %*d %*s %*s %s %s", &id, mount_root, mount_point) == 3) {
 			if (id == mount_id) {
 				result = strdup(mount_point);
 				break;
@@ -52,15 +51,12 @@ char* find_mount_point(int mount_id)
 	return result;
 }
 
-static int
-my_open_by_handle_at(int mount_fd, struct file_handle* handle, int flags)
+static int my_open_by_handle_at(int mount_fd, struct file_handle* handle, int flags)
 {
 	return syscall(SYS_open_by_handle_at, mount_fd, handle, flags);
 }
 
-int get_file_handle(const char* path,
-					struct file_handle** handle,
-					int* mount_id)
+int get_file_handle(const char* path, struct file_handle** handle, int* mount_id)
 {
 	// Allocate enough space for the largest possible handle
 	*handle = malloc(sizeof(struct file_handle) + MAX_HANDLE_SIZE);

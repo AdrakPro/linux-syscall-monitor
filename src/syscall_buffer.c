@@ -13,8 +13,8 @@ static struct {
 
 int syscall_buffer_init(void)
 {
-	syscall_buffer.records = kmalloc(
-		sizeof(struct syscall_record) * SYSCALL_BUFFER_SIZE, GFP_KERNEL);
+	syscall_buffer.records =
+		kmalloc(sizeof(struct syscall_record) * SYSCALL_BUFFER_SIZE, GFP_KERNEL);
 	if (!syscall_buffer.records) return -ENOMEM;
 
 	syscall_buffer.head = 0;
@@ -41,8 +41,7 @@ int syscall_buffer_write(const struct syscall_record* record)
 	if (next_head == syscall_buffer.tail)
 		syscall_buffer.tail = (syscall_buffer.tail + 1) % SYSCALL_BUFFER_SIZE;
 
-	memcpy(&syscall_buffer.records[syscall_buffer.head], record,
-		   sizeof(struct syscall_record));
+	memcpy(&syscall_buffer.records[syscall_buffer.head], record, sizeof(struct syscall_record));
 	syscall_buffer.head = next_head;
 
 	spin_unlock_irqrestore(&syscall_buffer.lock, flags);
@@ -64,8 +63,7 @@ int syscall_buffer_read(struct syscall_record* record)
 		goto out;
 	}
 
-	memcpy(record, &syscall_buffer.records[syscall_buffer.tail],
-		   sizeof(struct syscall_record));
+	memcpy(record, &syscall_buffer.records[syscall_buffer.tail], sizeof(struct syscall_record));
 	syscall_buffer.tail = (syscall_buffer.tail + 1) & (SYSCALL_BUFFER_SIZE - 1);
 
 out:

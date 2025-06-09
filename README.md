@@ -37,10 +37,16 @@ To provide a monitoring and control mechanism over selected Linux system calls (
   Implements the read/write handlers for `/proc/syscall_monitor/control` to manage logging, syscall level, and path-based blocking.
 
 - `blocklist.c`
-  Placeholder implementation for managing a list of blocked executable paths.
+  Implementation for managing a linked list of blocked executable paths.
 
 - `syscall_buffer.c`
-  Placeholder implementation for buffering syscall log events, used by the `/proc/syscall_monitor/monitor` read handler.
+  Implementation for buffering syscall log events, used by the `/proc/syscall_monitor/monitor` read handler.
+
+- `syscall_hooks.c`
+  Main logic of hooking with ftrace to syscalls (64-bit and 32-bit).
+
+- `ftrace_helper.c`
+  Helper class for ftrace hooking.
 
 ### Procfs Commands
 

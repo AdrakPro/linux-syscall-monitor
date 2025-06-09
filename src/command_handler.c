@@ -17,16 +17,14 @@ struct monitor_private_data {
 	unsigned int read_count;
 };
 
-ssize_t
-control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos)
+ssize_t control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos)
 {
 	char msg[64];
 	int len;
 
 	if (*ppos > 0) return 0;
 
-	len = snprintf(msg, sizeof(msg), "logging=%d level=%d\n", logging_enabled,
-				   syscall_level);
+	len = snprintf(msg, sizeof(msg), "logging=%d level=%d\n", logging_enabled, syscall_level);
 	if (copy_to_user(buf, msg, len)) return -EFAULT;
 
 	*ppos += len;
@@ -34,10 +32,7 @@ control_read(struct file* file, char __user* buf, size_t count, loff_t* ppos)
 	return len;
 }
 
-ssize_t control_write(struct file* file,
-					  const char __user* buffer,
-					  size_t count,
-					  loff_t* ppos)
+ssize_t control_write(struct file* file, const char __user* buffer, size_t count, loff_t* ppos)
 {
 	char command_buffer[MAX_CMD_LEN];
 
@@ -46,8 +41,7 @@ ssize_t control_write(struct file* file,
 	if (copy_from_user(command_buffer, buffer, count)) return -EFAULT;
 
 	command_buffer[count] = '\0';
-	if (count > 0 && command_buffer[count - 1] == '\n')
-		command_buffer[count - 1] = '\0';
+	if (count > 0 && command_buffer[count - 1] == '\n') command_buffer[count - 1] = '\0';
 
 	pr_info("syscall_monitor: received command: %s\n", command_buffer);
 
@@ -78,18 +72,14 @@ ssize_t control_write(struct file* file,
 					if (ret == 0)
 						pr_info("syscall_monitor: blocked %s\n", path);
 					else
-						pr_warn(
-							"syscall_monitor: failed to block %s (err=%d)\n",
-							path, ret);
+						pr_warn("syscall_monitor: failed to block %s (err=%d)\n", path, ret);
 				} else if (strcmp(cmd, "unblock") == 0) {
 					int ret = blocklist_remove(path);
 
 					if (ret == 0)
 						pr_info("syscall_monitor: unblocked %s\n", path);
 					else
-						pr_warn(
-							"syscall_monitor: failed to unblock %s (err=%d)\n",
-							path, ret);
+						pr_warn("syscall_monitor: failed to unblock %s (err=%d)\n", path, ret);
 				} else {
 					pr_warn("syscall_monitor: unknown command: %s\n", cmd);
 				}
@@ -122,8 +112,7 @@ static int monitor_release(struct inode* inode, struct file* file)
 	return 0;
 }
 
-ssize_t
-monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos)
+ssize_t monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos)
 {
 	struct monitor_private_data* priv = file->private_data;
 	struct syscall_record rec;
@@ -157,25 +146,25 @@ monitor_read(struct file* file, char __user* buffer, size_t count, loff_t* ppos)
 #ifdef USE_OLD_PROC_OPS
 /* Old kernels use file_operations */
 const struct file_operations syscall_monitor_control_fops = {
-    .read = control_read,
-    .write = control_write,
+	.read = control_read,
+	.write = control_write,
 };
 
 const struct file_operations syscall_monitor_monitor_fops = {
-    .open = monitor_open,
-    .release = monitor_release,
-    .read = monitor_read,
+	.open = monitor_open,
+	.release = monitor_release,
+	.read = monitor_read,
 };
 #else
 /* New kernels use proc_ops */
 struct proc_ops syscall_monitor_control_ops = {
-    .proc_read = control_read,
-    .proc_write = control_write,
+	.proc_read = control_read,
+	.proc_write = control_write,
 };
 
 struct proc_ops syscall_monitor_monitor_ops = {
-    .proc_open = monitor_open,
-    .proc_release = monitor_release,
-    .proc_read = monitor_read,
+	.proc_open = monitor_open,
+	.proc_release = monitor_release,
+	.proc_read = monitor_read,
 };
 #endif

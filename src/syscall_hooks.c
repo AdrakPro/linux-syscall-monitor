@@ -63,12 +63,9 @@ static void get_process_exe_path(char* buf, size_t buflen)
  * Safely copies a filename from user space to the kernel space buffer.
  * If the copy fails, "unknown" is stored in the buffer.
  */
-static void get_filename_from_user(const char __user* user_filename,
-								   char* buf,
-								   size_t buflen)
+static void get_filename_from_user(const char __user* user_filename, char* buf, size_t buflen)
 {
-	if (strncpy_from_user(buf, user_filename, buflen) < 0)
-		snprintf(buf, buflen, "unknown");
+	if (strncpy_from_user(buf, user_filename, buflen) < 0) snprintf(buf, buflen, "unknown");
 
 	buf[buflen - 1] = '\0';
 }
@@ -113,17 +110,16 @@ static bool is_kernel_log(const char* exe_path, const char* file_path)
 {
 	static const char* ignore_paths[] = {
 		// Filepaths
-		"/dev/kmsg", "/proc/kmsg", "/proc/syscall_monitor",
-		"/proc/syscall_monitor/control", "/proc/syscall_monitor/monitor",
-		"/var/log/kern.log", "/var/log/syslog",
+		"/dev/kmsg", "/proc/kmsg", "/proc/syscall_monitor", "/proc/syscall_monitor/control",
+		"/proc/syscall_monitor/monitor", "/var/log/kern.log", "/var/log/syslog",
 		// Exe
 		"/usr/bin/dmesg", "/bin/dmesg", "/usr/sbin/rsyslogd",
 		// For showcase purpose (temporary)
-		"/usr/bin/cat", "anon_inode:[eventfd]",
-		"/snap/firefox/6198/usr/lib/firefox/firefox",
-		"/usr/lib/systemd/systemd-journald", "/usr/bin/Xwayland", "/dev/tty", "/dev/pts/2", "/dev/pts/1", "/dev/pts/0",
-		"/opt/VBoxGuestAdditions-7.0.26/bin/VBoxClient", "/lib/systemd/systemd-journald", "/usr/lib/xorg/Xorg",
-		"/usr/libexec/gnome-terminal-server", NULL};
+		"/usr/bin/cat", "anon_inode:[eventfd]", "/snap/firefox/6198/usr/lib/firefox/firefox",
+		"/usr/lib/systemd/systemd-journald", "/usr/bin/Xwayland", "/dev/tty", "/dev/pts/2",
+		"/dev/pts/1", "/dev/pts/0", "/opt/VBoxGuestAdditions-7.0.26/bin/VBoxClient",
+		"/lib/systemd/systemd-journald", "/usr/lib/xorg/Xorg", "/usr/libexec/gnome-terminal-server",
+		NULL};
 
 	const char** p;
 	for (p = ignore_paths; *p; p++) {
@@ -148,9 +144,8 @@ static inline void should_log_syscall(const char* syscall,
 		log_syscall(syscall, required_level, exe_path, file_path);
 }
 
-static inline void should_log_process_syscall(const char* syscall,
-											  int required_level,
-											  const char* exe_path)
+static inline void
+should_log_process_syscall(const char* syscall, int required_level, const char* exe_path)
 {
 	if (is_exe_blocked(exe_path)) return;
 
@@ -175,41 +170,37 @@ static inline void should_log_process_syscall(const char* syscall,
 
 #define PATH_BUFFER_SIZE 128
 
-#define IMPLEMENT_HOOK(name, path_getter, level)                               \
-	static asmlinkage ssize_t hook_##name(const struct pt_regs* regs)          \
-	{                                                                          \
-		char exe_path[PATH_BUFFER_SIZE];                                       \
-		char file_path[PATH_BUFFER_SIZE];                                      \
-		get_process_exe_path(exe_path, sizeof(exe_path));                      \
-		path_getter;                                                           \
-		should_log_syscall("sys_" #name, level, exe_path, file_path);          \
-		return orig_##name(regs);                                              \
+#define IMPLEMENT_HOOK(name, path_getter, level)                                                   \
+	static asmlinkage ssize_t hook_##name(const struct pt_regs* regs)                              \
+	{                                                                                              \
+		char exe_path[PATH_BUFFER_SIZE];                                                           \
+		char file_path[PATH_BUFFER_SIZE];                                                          \
+		get_process_exe_path(exe_path, sizeof(exe_path));                                          \
+		path_getter;                                                                               \
+		should_log_syscall("sys_" #name, level, exe_path, file_path);                              \
+		return orig_##name(regs);                                                                  \
 	}
 
-#define IMPLEMENT_HOOK_NO_PTREGS(name, signature, path_getter, level, args)    \
-	static asmlinkage ssize_t hook_##name signature                            \
-	{                                                                          \
-		char exe_path[PATH_BUFFER_SIZE];                                       \
-		char file_path[PATH_BUFFER_SIZE];                                      \
-		get_process_exe_path(exe_path, sizeof(exe_path));                      \
-		path_getter;                                                           \
-		should_log_syscall("sys_" #name, level, exe_path, file_path);          \
-		return orig_##name args;                                               \
+#define IMPLEMENT_HOOK_NO_PTREGS(name, signature, path_getter, level, args)                        \
+	static asmlinkage ssize_t hook_##name signature                                                \
+	{                                                                                              \
+		char exe_path[PATH_BUFFER_SIZE];                                                           \
+		char file_path[PATH_BUFFER_SIZE];                                                          \
+		get_process_exe_path(exe_path, sizeof(exe_path));                                          \
+		path_getter;                                                                               \
+		should_log_syscall("sys_" #name, level, exe_path, file_path);                              \
+		return orig_##name args;                                                                   \
 	}
 
 #ifdef PTREGS_SYSCALL_STUBS
 static asmlinkage long (*orig_open)(const struct pt_regs*);
 IMPLEMENT_HOOK(open,
-			   get_filename_from_user((const char __user*)regs->di,
-									  file_path,
-									  sizeof(file_path)),
+			   get_filename_from_user((const char __user*)regs->di, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_1)
 
 static asmlinkage long (*orig_openat)(const struct pt_regs*);
 IMPLEMENT_HOOK(openat,
-			   get_filename_from_user((const char __user*)regs->si,
-									  file_path,
-									  sizeof(file_path)),
+			   get_filename_from_user((const char __user*)regs->si, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_1)
 
 static asmlinkage long (*orig_open_by_handle_at)(const struct pt_regs*);
@@ -217,14 +208,10 @@ IMPLEMENT_HOOK(open_by_handle_at,
 			   get_path_from_fd((int)regs->di, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_1)
 #else
-static asmlinkage long (*orig_open)(const char __user* filename,
-									int flags,
-									umode_t mode);
+static asmlinkage long (*orig_open)(const char __user* filename, int flags, umode_t mode);
 IMPLEMENT_HOOK_NO_PTREGS(open,
 						 (const char __user* filename, int flags, umode_t mode),
-						 get_filename_from_user(filename,
-												file_path,
-												sizeof(file_path)),
+						 get_filename_from_user(filename, file_path, sizeof(file_path)),
 						 SYSCALL_LEVEL_1,
 						 (filename, flags, mode))
 
@@ -232,23 +219,20 @@ static asmlinkage long (*orig_openat)(int dfd,
 									  const char __user* filename,
 									  int flags,
 									  umode_t mode);
-IMPLEMENT_HOOK_NO_PTREGS(
-	openat,
-	(int dfd, const char __user* filename, int flags, umode_t mode),
-	get_filename_from_user(filename, file_path, sizeof(file_path)),
-	SYSCALL_LEVEL_1,
-	(dfd, filename, flags, mode))
+IMPLEMENT_HOOK_NO_PTREGS(openat,
+						 (int dfd, const char __user* filename, int flags, umode_t mode),
+						 get_filename_from_user(filename, file_path, sizeof(file_path)),
+						 SYSCALL_LEVEL_1,
+						 (dfd, filename, flags, mode))
 
-static asmlinkage long (*orig_open_by_handle_at)(
-	int mountdirfd,
-	struct file_handle __user* handle,
-	int flags);
-IMPLEMENT_HOOK_NO_PTREGS(
-	open_by_handle_at,
-	(int mountdirfd, struct file_handle __user* handle, int flags),
-	get_path_from_fd(mountdirfd, file_path, sizeof(file_path)),
-	SYSCALL_LEVEL_1,
-	(mountdirfd, handle, flags))
+static asmlinkage long (*orig_open_by_handle_at)(int mountdirfd,
+												 struct file_handle __user* handle,
+												 int flags);
+IMPLEMENT_HOOK_NO_PTREGS(open_by_handle_at,
+						 (int mountdirfd, struct file_handle __user* handle, int flags),
+						 get_path_from_fd(mountdirfd, file_path, sizeof(file_path)),
+						 SYSCALL_LEVEL_1,
+						 (mountdirfd, handle, flags))
 #endif
 /* ============================================================================
  * WRITE SYSCALL HOOKS (LEVEL 1)
@@ -280,13 +264,9 @@ IMPLEMENT_HOOK(pwritev2,
 			   get_path_from_fd((int)regs->di, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_1)
 #else
-static asmlinkage long (*orig_write)(unsigned int fd,
-									 const char __user* buf,
-									 size_t count);
+static asmlinkage long (*orig_write)(unsigned int fd, const char __user* buf, size_t count);
 IMPLEMENT_HOOK_NO_PTREGS(write,
-						 (unsigned int fd,
-						  const char __user* buf,
-						  size_t count),
+						 (unsigned int fd, const char __user* buf, size_t count),
 						 get_path_from_fd(fd, file_path, sizeof(file_path)),
 						 SYSCALL_LEVEL_1,
 						 (fd, buf, count))
@@ -295,9 +275,7 @@ static asmlinkage long (*orig_writev)(unsigned long fd,
 									  const struct iovec __user* vec,
 									  unsigned long vlen);
 IMPLEMENT_HOOK_NO_PTREGS(writev,
-						 (unsigned long fd,
-						  const struct iovec __user* vec,
-						  unsigned long vlen),
+						 (unsigned long fd, const struct iovec __user* vec, unsigned long vlen),
 						 get_path_from_fd(fd, file_path, sizeof(file_path)),
 						 SYSCALL_LEVEL_1,
 						 (fd, vec, vlen))
@@ -306,12 +284,11 @@ static asmlinkage long (*orig_pwrite64)(unsigned int fd,
 										const char __user* buf,
 										size_t count,
 										loff_t pos);
-IMPLEMENT_HOOK_NO_PTREGS(
-	pwrite64,
-	(unsigned int fd, const char __user* buf, size_t count, loff_t pos),
-	get_path_from_fd(fd, file_path, sizeof(file_path)),
-	SYSCALL_LEVEL_1,
-	(fd, buf, count, pos))
+IMPLEMENT_HOOK_NO_PTREGS(pwrite64,
+						 (unsigned int fd, const char __user* buf, size_t count, loff_t pos),
+						 get_path_from_fd(fd, file_path, sizeof(file_path)),
+						 SYSCALL_LEVEL_1,
+						 (fd, buf, count, pos))
 
 static asmlinkage long (*orig_pwritev)(unsigned long fd,
 									   const struct iovec __user* vec,
@@ -352,16 +329,12 @@ IMPLEMENT_HOOK_NO_PTREGS(pwritev2,
 #ifdef PTREGS_SYSCALL_STUBS
 static asmlinkage long (*orig_chown)(const struct pt_regs*);
 IMPLEMENT_HOOK(chown,
-			   get_filename_from_user((const char __user*)regs->di,
-									  file_path,
-									  sizeof(file_path)),
+			   get_filename_from_user((const char __user*)regs->di, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_2)
 
 static asmlinkage long (*orig_lchown)(const struct pt_regs*);
 IMPLEMENT_HOOK(lchown,
-			   get_filename_from_user((const char __user*)regs->di,
-									  file_path,
-									  sizeof(file_path)),
+			   get_filename_from_user((const char __user*)regs->di, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_2)
 
 static asmlinkage long (*orig_fchown)(const struct pt_regs*);
@@ -371,30 +344,20 @@ IMPLEMENT_HOOK(fchown,
 
 static asmlinkage long (*orig_fchownat)(const struct pt_regs*);
 IMPLEMENT_HOOK(fchownat,
-			   get_filename_from_user((const char __user*)regs->si,
-									  file_path,
-									  sizeof(file_path)),
+			   get_filename_from_user((const char __user*)regs->si, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_2)
 #else
-static asmlinkage long (*orig_chown)(const char __user* filename,
-									 uid_t user,
-									 gid_t group);
+static asmlinkage long (*orig_chown)(const char __user* filename, uid_t user, gid_t group);
 IMPLEMENT_HOOK_NO_PTREGS(chown,
 						 (const char __user* filename, uid_t user, gid_t group),
-						 get_filename_from_user(filename,
-												file_path,
-												sizeof(file_path)),
+						 get_filename_from_user(filename, file_path, sizeof(file_path)),
 						 SYSCALL_LEVEL_2,
 						 (filename, user, group))
 
-static asmlinkage long (*orig_lchown)(const char __user* filename,
-									  uid_t user,
-									  gid_t group);
+static asmlinkage long (*orig_lchown)(const char __user* filename, uid_t user, gid_t group);
 IMPLEMENT_HOOK_NO_PTREGS(lchown,
 						 (const char __user* filename, uid_t user, gid_t group),
-						 get_filename_from_user(filename,
-												file_path,
-												sizeof(file_path)),
+						 get_filename_from_user(filename, file_path, sizeof(file_path)),
 						 SYSCALL_LEVEL_2,
 						 (filename, user, group))
 
@@ -405,17 +368,13 @@ IMPLEMENT_HOOK_NO_PTREGS(fchown,
 						 SYSCALL_LEVEL_2,
 						 (fd, user, group))
 
-static asmlinkage long (*orig_fchownat)(int dfd,
-										const char __user* filename,
-										uid_t user,
-										gid_t group,
-										int flag);
-IMPLEMENT_HOOK_NO_PTREGS(
-	fchownat,
-	(int dfd, const char __user* filename, uid_t user, gid_t group, int flag),
-	get_filename_from_user(filename, file_path, sizeof(file_path)),
-	SYSCALL_LEVEL_2,
-	(dfd, filename, user, group, flag))
+static asmlinkage long (
+	*orig_fchownat)(int dfd, const char __user* filename, uid_t user, gid_t group, int flag);
+IMPLEMENT_HOOK_NO_PTREGS(fchownat,
+						 (int dfd, const char __user* filename, uid_t user, gid_t group, int flag),
+						 get_filename_from_user(filename, file_path, sizeof(file_path)),
+						 SYSCALL_LEVEL_2,
+						 (dfd, filename, user, group, flag))
 #endif
 /* ============================================================================
  * CHMOD SYSCALL HOOKS (LEVEL 2)
@@ -424,9 +383,7 @@ IMPLEMENT_HOOK_NO_PTREGS(
 #ifdef PTREGS_SYSCALL_STUBS
 static asmlinkage long (*orig_chmod)(const struct pt_regs*);
 IMPLEMENT_HOOK(chmod,
-			   get_filename_from_user((const char __user*)regs->di,
-									  file_path,
-									  sizeof(file_path)),
+			   get_filename_from_user((const char __user*)regs->di, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_2)
 
 static asmlinkage long (*orig_fchmod)(const struct pt_regs*);
@@ -436,17 +393,13 @@ IMPLEMENT_HOOK(fchmod,
 
 static asmlinkage long (*orig_fchmodat)(const struct pt_regs*);
 IMPLEMENT_HOOK(fchmodat,
-			   get_filename_from_user((const char __user*)regs->si,
-									  file_path,
-									  sizeof(file_path)),
+			   get_filename_from_user((const char __user*)regs->si, file_path, sizeof(file_path)),
 			   SYSCALL_LEVEL_2)
 #else
 static asmlinkage long (*orig_chmod)(const char __user* filename, umode_t mode);
 IMPLEMENT_HOOK_NO_PTREGS(chmod,
 						 (const char __user* filename, umode_t mode),
-						 get_filename_from_user(filename,
-												file_path,
-												sizeof(file_path)),
+						 get_filename_from_user(filename, file_path, sizeof(file_path)),
 						 SYSCALL_LEVEL_2,
 						 (filename, mode))
 
@@ -461,12 +414,11 @@ static asmlinkage long (*orig_fchmodat)(int dfd,
 										const char __user* filename,
 										umode_t mode,
 										int flags);
-IMPLEMENT_HOOK_NO_PTREGS(
-	fchmodat,
-	(int dfd, const char __user* filename, umode_t mode, int flags),
-	get_filename_from_user(filename, file_path, sizeof(file_path)),
-	SYSCALL_LEVEL_2,
-	(dfd, filename, mode, flags))
+IMPLEMENT_HOOK_NO_PTREGS(fchmodat,
+						 (int dfd, const char __user* filename, umode_t mode, int flags),
+						 get_filename_from_user(filename, file_path, sizeof(file_path)),
+						 SYSCALL_LEVEL_2,
+						 (dfd, filename, mode, flags))
 #endif
 
 /* ============================================================================
@@ -527,8 +479,7 @@ static asmlinkage long hook_execve(const struct pt_regs* regs)
 	should_log_syscall("sys_execve", SYSCALL_LEVEL_3, exe_path, file_path);
 
 	if (is_exe_blocked(file_path)) {
-		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path,
-				exe_path);
+		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path, exe_path);
 
 		return -EACCES;
 	}
@@ -542,14 +493,12 @@ static asmlinkage long hook_execveat(const struct pt_regs* regs)
 	char exe_path[PATH_BUFFER_SIZE];
 	char file_path[PATH_BUFFER_SIZE];
 	get_process_exe_path(exe_path, sizeof(exe_path));
-	get_filename_from_user((const char* __user)regs->si, file_path,
-						   sizeof(file_path));
+	get_filename_from_user((const char* __user)regs->si, file_path, sizeof(file_path));
 
 	should_log_syscall("sys_execveat", SYSCALL_LEVEL_3, exe_path, file_path);
 
 	if (is_exe_blocked(file_path)) {
-		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path,
-				exe_path);
+		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path, exe_path);
 
 		return -EACCES;
 	}
@@ -613,8 +562,7 @@ static asmlinkage long hook_execve(const char __user* filename,
 	should_log_syscall("sys_execve", SYSCALL_LEVEL_3, exe_path, file_path);
 
 	if (is_exe_blocked(file_path)) {
-		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path,
-				exe_path);
+		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path, exe_path);
 
 		return -EACCES;
 	}
@@ -641,8 +589,7 @@ static asmlinkage long hook_execveat(int fd,
 	should_log_syscall("sys_execveat", SYSCALL_LEVEL_3, exe_path, file_path);
 
 	if (is_exe_blocked(file_path)) {
-		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path,
-				exe_path);
+		pr_info("syscall_monitor: blocked execution of %s by %s\n", file_path, exe_path);
 
 		return -EACCES;
 	}
@@ -664,9 +611,7 @@ static struct ftrace_hook monitored_syscall_hooks[] = {
 #ifdef PTREGS_SYSCALL_STUBS
 	HOOK("__x64_sys_open", hook_open, &orig_open),
 	HOOK("__x64_sys_openat", hook_openat, &orig_openat),
-	HOOK("__x64_sys_open_by_handle_at",
-		 hook_open_by_handle_at,
-		 &orig_open_by_handle_at),
+	HOOK("__x64_sys_open_by_handle_at", hook_open_by_handle_at, &orig_open_by_handle_at),
 	HOOK("__x64_sys_write", hook_write, &orig_write),
 	HOOK("__x64_sys_writev", hook_writev, &orig_writev),
 	HOOK("__x64_sys_pwrite64", hook_pwrite64, &orig_pwrite64),
@@ -688,9 +633,7 @@ static struct ftrace_hook monitored_syscall_hooks[] = {
 #else
 	HOOK("sys_open", hook_open, &orig_open),
 	HOOK("sys_openat", hook_openat, &orig_openat),
-	HOOK("sys_open_by_handle_at",
-		 hook_open_by_handle_at,
-		 &orig_open_by_handle_at),
+	HOOK("sys_open_by_handle_at", hook_open_by_handle_at, &orig_open_by_handle_at),
 	HOOK("sys_write", hook_write, &orig_write),
 	HOOK("sys_writev", hook_writev, &orig_writev),
 	HOOK("sys_pwrite64", hook_pwrite64, &orig_pwrite64),
@@ -725,15 +668,14 @@ static struct ftrace_hook monitored_syscall_hooks[] = {
  */
 int syscall_hooks_init(void)
 {
-    int err = fh_install_hooks(monitored_syscall_hooks,
-                               ARRAY_SIZE(monitored_syscall_hooks));
-    if (err) {
-        pr_err("syscall_monitor: failed to install syscall hooks: %d\n", err);
-        return err;
-    }
+	int err = fh_install_hooks(monitored_syscall_hooks, ARRAY_SIZE(monitored_syscall_hooks));
+	if (err) {
+		pr_err("syscall_monitor: failed to install syscall hooks: %d\n", err);
+		return err;
+	}
 
-    pr_info("syscall_monitor: syscall hooks installed\n");
-    return 0;
+	pr_info("syscall_monitor: syscall hooks installed\n");
+	return 0;
 }
 
 /**
@@ -743,9 +685,8 @@ int syscall_hooks_init(void)
  */
 void syscall_hooks_cleanup(void)
 {
-    fh_remove_hooks(monitored_syscall_hooks,
-                    ARRAY_SIZE(monitored_syscall_hooks));
-    pr_info("syscall_monitor: Syscall hooks removed\n");
+	fh_remove_hooks(monitored_syscall_hooks, ARRAY_SIZE(monitored_syscall_hooks));
+	pr_info("syscall_monitor: Syscall hooks removed\n");
 }
 
 /**
@@ -757,25 +698,20 @@ void syscall_hooks_cleanup(void)
  *
  * Logs information about a syscall event to the kernel log.
  */
-void log_syscall(const char* syscall,
-				 int level,
-				 const char* proc_exe,
-				 const char* target_file)
+void log_syscall(const char* syscall, int level, const char* proc_exe, const char* target_file)
 {
 	struct syscall_record rec;
-	snprintf(rec.data, MAX_SYSCALL_RECORD_LEN,
-			 "[%s/%d]: proc_exe=\"%s\" target_file=\"%s\"\n", syscall, level,
-			 proc_exe, target_file);
+	snprintf(rec.data, MAX_SYSCALL_RECORD_LEN, "[%s/%d]: proc_exe=\"%s\" target_file=\"%s\"\n",
+			 syscall, level, proc_exe, target_file);
 	syscall_buffer_write(&rec);
-	pr_info("[%s/%d]: proc_exe=\"%s\" target_file=\"%s\"\n", syscall, level,
-			proc_exe, target_file);
+	pr_info("[%s/%d]: proc_exe=\"%s\" target_file=\"%s\"\n", syscall, level, proc_exe, target_file);
 }
 
 void log_process_syscall(const char* syscall, int level, const char* proc_exe)
 {
 	struct syscall_record rec;
-	snprintf(rec.data, MAX_SYSCALL_RECORD_LEN, "[%s/%d]: proc_exe=\"%s\"\n",
-			 syscall, level, proc_exe);
+	snprintf(rec.data, MAX_SYSCALL_RECORD_LEN, "[%s/%d]: proc_exe=\"%s\"\n", syscall, level,
+			 proc_exe);
 	syscall_buffer_write(&rec);
 	pr_info("[%s/%d]: proc_exe=\"%s\"\n", syscall, level, proc_exe);
 }
