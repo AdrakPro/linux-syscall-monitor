@@ -46,7 +46,7 @@ To provide a monitoring and control mechanism over selected Linux system calls (
   Main logic of hooking with ftrace to syscalls (64-bit and 32-bit).
 
 - `ftrace_helper.c`
-  Helper class for ftrace hooking.
+  Helper for ftrace hooking.
 
 ### Procfs Commands
 
